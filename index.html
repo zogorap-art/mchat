@@ -2595,7 +2595,46 @@ function renderNotificationsDetail(){
     <div class="detail-toggle-row"><span>Ovoz</span><div class="toggle-switch ${sound?'on':''}" id="toggle-sound"></div></div>
     <div class="detail-toggle-row"><span>Tebranish</span><div class="toggle-switch ${vibrate?'on':''}" id="toggle-vibrate"></div></div>
     <p class="detail-desc" style="margin-top:16px;">Yoqilsa, brauzer ruxsat so'raydi. Telefon bloklangan yoki ilova yopiq bo'lsa ham, yangi xabar va qo'ng'iroq bildirishnomasi chiqadi.</p>
+    <div class="detail-toggle-row" style="margin-top:8px;"><span>Ilova turi</span><b>${isApk() ? 'Android ilova' : 'Brauzer'}</b></div>
+    <div class="detail-toggle-row"><span>Android token (FCM)</span><b>${localStorage.getItem('mchat_fcm') ? 'bor' : "yo'q"}</b></div>
+    <button id="push-test-btn" style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:10px;background:#075E54;color:#fff;font-size:15px;">Sinov xabari yuborish (o'zimga)</button>
+    <button id="push-test-call-btn" style="width:100%;margin-top:10px;padding:13px;border:none;border-radius:10px;background:#25D366;color:#fff;font-size:15px;">Sinov qo'ng'irog'i (10 soniyadan keyin)</button>
+    <p id="push-test-result" class="detail-desc" style="margin-top:12px;"></p>
   `;
+}
+
+async function runPushTest(kind){
+  const out = document.getElementById('push-test-result');
+  const setOut = (t)=>{ if(out) out.textContent = t; };
+  try{
+    const u = firebase.auth().currentUser;
+    if(!u){ setOut('❌ Google bilan kirilmagan.'); return; }
+    if(!pushWorkerUrl){ setOut('❌ Server manzili yo\'q.'); return; }
+    setOut('Tekshirilmoqda...');
+    const tok = await u.getIdToken();
+    const body = { to: u.uid, self: true, kind: kind, text: kind === 'call' ? 'video' : 'Sinov xabari' };
+    if(kind === 'call') body.delay = 10;
+    const r = await fetch(pushWorkerUrl.replace(/\/+$/, '') + '/notify', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const j = await r.json();
+    const has = j.has ? ('\nToken: ' + (j.has.fcmToken ? 'bor' : "YO'Q") + ' · Serverda FCM kaliti: ' + (j.has.secret ? 'bor' : "YO'Q") + ' · Web push: ' + (j.has.web ? 'bor' : "yo'q")) : '';
+    if(j.scheduled){
+      setOut("✅ Yuborish rejalashtirildi. Telefonni hoziroq BLOKLANG va 10–15 soniya kuting: to'liq ekranli qo'ng'iroq chiqishi kerak." + has);
+    }else if(j.ok){
+      setOut('✅ Yuborildi (' + (j.via === 'fcm' ? 'Android FCM' : 'brauzer push') + '). Bildirishnoma paneli tekshiring.' + has);
+    }else if(j.reason === 'no-subscription'){
+      setOut("❌ Server sizning telefoningiz tokenini topmadi." + has + "\nIlovani to'liq yopib qayta oching, Google bilan kirganingizni tekshiring.");
+    }else if(j.status){
+      setOut('❌ FCM xatosi: ' + j.status + ' ' + (j.detail || '') + has);
+    }else{
+      setOut('❌ Xato: ' + (j.error || JSON.stringify(j)).slice(0, 120) + has);
+    }
+  }catch(e){
+    setOut('❌ Serverga ulanib bo\'lmadi: ' + String(e && e.message || e).slice(0, 80));
+  }
 }
 function wireNotificationsDetail(){
   const pushBtn = document.getElementById('toggle-push');
@@ -2613,6 +2652,8 @@ function wireNotificationsDetail(){
     const ok = await enablePush(true);
     if(ok) pushBtn.classList.add('on');
   });
+  document.getElementById('push-test-btn').addEventListener('click', ()=> runPushTest('msg'));
+  document.getElementById('push-test-call-btn').addEventListener('click', ()=> runPushTest('call'));
   document.getElementById('toggle-sound').addEventListener('click', function(){
     const on = this.classList.toggle('on');
     localStorage.setItem('mchat_notif_sound', on ? '1' : '0');
