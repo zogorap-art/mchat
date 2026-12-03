@@ -2621,7 +2621,7 @@ async function runPushTest(kind){
       return;
     }
     let srv = 'Server: ochiq (v' + (info && info.v ? info.v : 'eski') + ', FCM kaliti: ' + (info && info.fcm ? 'bor' : "YO'Q") + ')';
-    if(!info || !info.v || info.v < 6){ setOut('❌ ' + srv + '\nWorker kodi eski. Yangi worker.js ni Cloudflare\'da Deploy qiling (v6 bo\'lishi kerak).'); return; }
+    if(!info || !info.v || info.v < 7){ setOut('❌ ' + srv + '\nWorker kodi eski. Yangi worker.js ni Cloudflare\'da Deploy qiling (v7 bo\'lishi kerak).'); return; }
     if(!info.fcm){ setOut('❌ ' + srv + "\nCloudflare Worker'da FCM_SERVICE_ACCOUNT secret yo'q yoki noto'g'ri nomlangan."); return; }
 
     // 2) haqiqiy so'rov
@@ -2632,10 +2632,11 @@ async function runPushTest(kind){
     try{
       j = await workerPost('/notify', body, false);
     }catch(e){
-      setOut('❌ ' + srv + "\nSo'rov (POST) yuborilmadi: " + String(e && e.message || e).slice(0, 60) + "\nIkkala usul ham bloklandi. Worker loglarini (Cloudflare → m-chat → Observability) tekshiring.");
+      const matrix = await probeWorker(base);
+      setOut('❌ ' + srv + "\nBarcha yo'llar (POST, GET) o'tmadi.\nTarmoq tekshiruvi: " + matrix + "\n(✗ = bloklangan). Skrinshot yuboring.");
       return;
     }
-    srv += ' · usul: ' + (j._mode === 'simple' ? 'oddiy' : 'sarlavhali');
+    srv += ' · yo\'l: ' + (j._mode || '?');
     const has = j.has ? ('\nToken serverda: ' + (j.has.fcmToken ? 'bor' : "YO'Q") + ' · Web push: ' + (j.has.web ? 'bor' : "yo'q")) : '';
     if(j.scheduled){
       setOut("✅ Yuborish rejalashtirildi. Telefonni hoziroq BLOKLANG va 10–15 soniya kuting: to'liq ekranli qo'ng'iroq chiqishi kerak.\n" + srv + has);
@@ -3897,45 +3898,83 @@ function fetchWithTimeout(url, opts, ms){
   const t = setTimeout(()=> ac.abort(), ms);
   return fetch(url, Object.assign({}, opts, { signal: ac.signal })).finally(()=> clearTimeout(t));
 }
+function qstr(obj){
+  return Object.keys(obj).filter(k => obj[k] !== undefined && obj[k] !== null && obj[k] !== '' && obj[k] !== false)
+    .map(k => encodeURIComponent(k) + '=' + encodeURIComponent(obj[k] === true ? '1' : String(obj[k]))).join('&');
+}
+// Ketma-ket sinab ko'riladigan yo'llar: biri bloklansa, keyingisi ishlaydi (VPN bilan ham, VPN'siz ham)
+const WORKER_ROUTES = [
+  { path: '/x', mode: 'simple' },       // POST, oddiy (preflight yo'q)
+  { path: '/x', mode: 'get' },          // GET, so'rov manzilida
+  { path: '/notify', mode: 'header' },  // POST, Authorization sarlavhasi bilan
+  { path: '/notify', mode: 'simple' }
+];
 async function workerPost(path, payload, keepalive){
   const base = String(pushWorkerUrl || DEFAULT_PUSH_URL).replace(/\/+$/, '');
   const u = firebase.auth().currentUser;
   if(!u) throw new Error('kirilmagan');
   const tok = await u.getIdToken();
   let lastErr = null;
-  for(const mode of ['simple', 'header']){
+  for(const rt of WORKER_ROUTES){
     try{
       let r;
-      if(mode === 'simple'){
-        r = await fetchWithTimeout(base + path, {
+      if(rt.mode === 'simple'){
+        r = await fetchWithTimeout(base + rt.path, {
           method: 'POST', headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify(Object.assign({ token: tok }, payload)), keepalive: !!keepalive
-        }, 12000);
+        }, 9000);
+      }else if(rt.mode === 'get'){
+        r = await fetchWithTimeout(base + rt.path + '?' + qstr(Object.assign({ token: tok, _: Date.now() }, payload)), { method: 'GET', cache: 'no-store' }, 9000);
       }else{
-        r = await fetchWithTimeout(base + path, {
+        r = await fetchWithTimeout(base + rt.path, {
           method: 'POST', headers: { 'Authorization': 'Bearer ' + tok, 'Content-Type': 'application/json' },
           body: JSON.stringify(payload), keepalive: !!keepalive
-        }, 12000);
+        }, 9000);
       }
       const j = await r.json();
-      j._mode = mode;
+      j._mode = rt.path + ' ' + rt.mode;
       return j;
     }catch(e){ lastErr = e; }
   }
   throw lastErr || new Error('tarmoq');
 }
 
+// Oxirgi chora: rasm so'rovi (CORS talab qilmaydi) — javob o'qilmaydi, lekin signal serverga yetadi
+async function beaconNotify(payload){
+  try{
+    const u = firebase.auth().currentUser;
+    if(!u) return false;
+    const tok = await u.getIdToken();
+    const base = String(pushWorkerUrl || DEFAULT_PUSH_URL).replace(/\/+$/, '');
+    const img = new Image();
+    img.src = base + '/x?' + qstr(Object.assign({ token: tok }, payload)) + '&_=' + Date.now();
+    return true;
+  }catch(e){ return false; }
+}
+
 // suhbatdoshning telefoniga push yuboradi (zaif signalda qayta uriniladi)
 async function notifyPeer(toUid, kind, text){
   if(!toUid) return;
-  const attempts = kind === 'call' ? 2 : 4;
+  const payload = { to: toUid, kind: kind, text: String(text || '').slice(0, 120) };
+  const attempts = kind === 'call' ? 2 : 3;
   for(let i = 0; i < attempts; i++){
     try{
-      const j = await workerPost('/notify', { to: toUid, kind: kind, text: String(text || '').slice(0, 120) }, true);
+      const j = await workerPost('/x', payload, true);
       if(j && (j.ok || j.skipped || j.reason === 'no-subscription')) return;
     }catch(e){}
     await new Promise(res => setTimeout(res, 1500 * (i + 1)));
   }
+  await beaconNotify(payload);
+}
+
+// Tarmoq tashxisi: qaysi usullar ishlaydi
+async function probeWorker(base){
+  const out = [];
+  const tryIt = async (label, fn)=>{ try{ await fn(); out.push(label + ' ✓'); }catch(e){ out.push(label + ' ✗'); } };
+  await tryIt('GET', ()=> fetchWithTimeout(base + '/echo', {}, 7000));
+  await tryIt('POST', ()=> fetchWithTimeout(base + '/echo', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'ping' }, 7000));
+  await tryIt('POST+sarlavha', ()=> fetchWithTimeout(base + '/echo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer x' }, body: '{}' }, 7000));
+  return out.join(' · ');
 }
 
 function pushBannerHtml(){
