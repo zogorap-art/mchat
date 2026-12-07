@@ -1,4 +1,4 @@
-const CACHE_NAME = "mchat-cache-v7";
+const CACHE_NAME = "mchat-cache-v8";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-32.png", "./icon-16.png"];
 
 self.addEventListener("install", (event) => {
@@ -13,17 +13,24 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network first: yangi versiya doim olinadi, internet bo'lmasa keshdan ochiladi
+// Network first: yangi versiya doim olinadi, internet bo'lmasa keshdan ochiladi.
+// Faqat shu saytning o'z fayllari uchun. Worker, Firestore, Google kabi boshqa saytlarga so'rovlarga tegilmaydi.
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
+  if (req.method !== "GET") return;
+  let url;
+  try { url = new URL(req.url); } catch (e) { return; }
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+        }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(req).then((r) => r || Response.error()))
   );
 });
 

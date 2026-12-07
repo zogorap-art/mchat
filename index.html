@@ -2633,7 +2633,10 @@ async function runPushTest(kind){
       j = await workerPost('/notify', body, false);
     }catch(e){
       const matrix = await probeWorker(base);
-      setOut('❌ ' + srv + "\nBarcha yo'llar (POST, GET) o'tmadi.\nTarmoq tekshiruvi: " + matrix + "\n(✗ = bloklangan). Skrinshot yuboring.");
+      const sentBeacon = await beaconNotify(body);
+      setOut('❌ ' + srv + "\nBarcha yo'llar (POST, GET) javob bermadi.\nTarmoq tekshiruvi: " + matrix +
+        (sentBeacon ? "\n📨 Qo'shimcha usul (rasm so'rovi) yuborildi: " + (kind === 'call' ? "telefonni bloklang va 10–15 soniya kuting" : "10 soniya ichida bildirishnoma panelini tekshiring") + ". Kelsa, ilova ishlaydi." : '') +
+        "\nSkrinshot yuboring.");
       return;
     }
     srv += ' · yo\'l: ' + (j._mode || '?');
@@ -3970,7 +3973,11 @@ async function notifyPeer(toUid, kind, text){
 // Tarmoq tashxisi: qaysi usullar ishlaydi
 async function probeWorker(base){
   const out = [];
-  const tryIt = async (label, fn)=>{ try{ await fn(); out.push(label + ' ✓'); }catch(e){ out.push(label + ' ✗'); } };
+  const tryIt = async (label, fn)=>{
+    const t0 = Date.now();
+    try{ await fn(); out.push(label + ' ✓ ' + (Date.now() - t0) + 'ms'); }
+    catch(e){ out.push(label + ' ✗ ' + String((e && e.name) || 'xato') + ' ' + (Date.now() - t0) + 'ms'); }
+  };
   await tryIt('GET', ()=> fetchWithTimeout(base + '/echo', {}, 7000));
   await tryIt('POST', ()=> fetchWithTimeout(base + '/echo', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'ping' }, 7000));
   await tryIt('POST+sarlavha', ()=> fetchWithTimeout(base + '/echo', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer x' }, body: '{}' }, 7000));
