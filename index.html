@@ -2,6 +2,9 @@
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
+<link rel="preconnect" href="https://m-chat.zogorap.workers.dev">
+<link rel="dns-prefetch" href="https://m-chat.zogorap.workers.dev">
+<link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1739,6 +1742,7 @@ async function loadTurnConfig(){
   try{
     const sn = await db.collection('config').doc('turn').get();
     turnLoaded = true;
+    turnFetchedAt = Date.now();
     if(!sn.exists) return;
     const d = sn.data() || {};
     // 0-usul: Turnix.io (token Firebase'da saqlanadi, GitHub'da emas)
@@ -2142,12 +2146,15 @@ async function startOutgoingCall(peer, isVideo){
   callFacingMode = 'user';
   showCallUi(peer.name, peer.avatar, isVideo, false);
   setCallStatus("Qo'ng'iroq qilinmoqda...");
-  if(!turnLoaded || Date.now() - turnFetchedAt > 30 * 60 * 1000) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 3500))]);
+  notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');   // signal darhol ketadi (kamera/hujjat tayyorlanishini kutmaydi)
+  if(!turnLoaded) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 1200))]);
+  else if(Date.now() - turnFetchedAt > 30 * 60 * 1000) loadTurnConfig();
   try{
     await getLocalMedia(isVideo);
   }catch(e){
     showToast("Kamera/mikrofonga ruxsat berilmadi");
     teardownCall();
+    notifyPeer(peer.peerUid, 'callend', '');
     return;
   }
   updateCallButtons();
@@ -2175,7 +2182,6 @@ async function startOutgoingCall(peer, isVideo){
     });
     docReady = true;
     iceQueue.forEach(pushIce);
-    notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');
     // Qabul qiluvchi telefon bloklangan bo'lsa, jiringlash davom etishi uchun har 7 soniyada qayta signal yuboramiz
     const ringPush = setInterval(()=>{
       if(callState === st && !st.connected) notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');
@@ -2207,7 +2213,7 @@ async function startOutgoingCall(peer, isVideo){
     }, 45000);
   }catch(e){
     const code = e && e.code;
-    endCall(false, code === 'permission-denied' ? "Server qoidalari (Rules) yangilanmagan. firestore-rules.txt ni Firebase'ga joylang." : "Qo'ng'iroqni boshlab bo'lmadi");
+    endCall(true, code === 'permission-denied' ? "Server qoidalari (Rules) yangilanmagan. firestore-rules.txt ni Firebase'ga joylang." : "Qo'ng'iroqni boshlab bo'lmadi", 'ended');
   }
 }
 
@@ -2263,7 +2269,8 @@ async function acceptCall(){
   }
   if(callState !== st){ stopCallMedia(); return; }
   updateCallButtons();
-  if(!turnLoaded || Date.now() - turnFetchedAt > 30 * 60 * 1000) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 3500))]);
+  if(!turnLoaded) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 1200))]);
+  else if(Date.now() - turnFetchedAt > 30 * 60 * 1000) loadTurnConfig();
   if(callState !== st){ stopCallMedia(); return; }
   try{
     pc = createPeer();
@@ -2621,12 +2628,12 @@ async function runPushTest(kind){
       return;
     }
     let srv = 'Server: ochiq (v' + (info && info.v ? info.v : 'eski') + ', FCM kaliti: ' + (info && info.fcm ? 'bor' : "YO'Q") + ')';
-    if(!info || !info.v || info.v < 7){ setOut('❌ ' + srv + '\nWorker kodi eski. Yangi worker.js ni Cloudflare\'da Deploy qiling (v7 bo\'lishi kerak).'); return; }
+    if(!info || !info.v || info.v < 8){ setOut('❌ ' + srv + '\nWorker kodi eski. Yangi worker.js ni Cloudflare\'da Deploy qiling (v8 bo\'lishi kerak).'); return; }
     if(!info.fcm){ setOut('❌ ' + srv + "\nCloudflare Worker'da FCM_SERVICE_ACCOUNT secret yo'q yoki noto'g'ri nomlangan."); return; }
 
     // 2) haqiqiy so'rov
     setOut('2/2: sinov yuborilmoqda...\n' + srv);
-    const body = { to: u.uid, self: true, kind: kind, text: kind === 'call' ? 'video' : 'Sinov xabari' };
+    const body = { to: u.uid, self: true, kind: kind, text: kind === 'call' ? 'video' : 'Sinov xabari', name: myDisplayName() };
     if(kind === 'call') body.delay = 10;
     let j;
     try{
@@ -3958,7 +3965,7 @@ async function beaconNotify(payload){
 // suhbatdoshning telefoniga push yuboradi (zaif signalda qayta uriniladi)
 async function notifyPeer(toUid, kind, text){
   if(!toUid) return;
-  const payload = { to: toUid, kind: kind, text: String(text || '').slice(0, 120) };
+  const payload = { to: toUid, kind: kind, text: String(text || '').slice(0, 120), name: myDisplayName() };
   const attempts = kind === 'call' ? 2 : 3;
   for(let i = 0; i < attempts; i++){
     try{
@@ -4022,12 +4029,13 @@ async function sendToFirestore(chat, payload, noWait){
   const ref = db.collection('messages').doc();
   if(noWait){
     // Xabar darhol ko'rinadi (lokal), server tasdig'i orqada keladi
-    ref.set(doc).then(()=> notifyPeer(chat.peerUid, 'msg', pushText)).catch(e=> showToast(dbErrorHelp(e && e.code)));
+    notifyPeer(chat.peerUid, 'msg', pushText);
+    ref.set(doc).catch(e=> showToast(dbErrorHelp(e && e.code)));
     return ref;
   }
+  notifyPeer(chat.peerUid, 'msg', pushText);
   try{
     await ref.set(doc);
-    notifyPeer(chat.peerUid, 'msg', pushText);
     return true;
   }catch(e){
     showToast(dbErrorHelp(e && e.code));
@@ -4182,7 +4190,17 @@ async function refreshPeerPhotos(){
   if(act) document.getElementById('detail-avatar').src = act.avatar;
 }
 
+let warmTimer = null;
+function warmWorker(){
+  try{ fetch(String(pushWorkerUrl || DEFAULT_PUSH_URL).replace(/\/+$/, '') + '/echo', { mode: 'no-cors', cache: 'no-store' }).catch(()=>{}); }catch(e){}
+}
+
 function startRealtime(){
+  warmWorker();
+  if(!warmTimer){
+    warmTimer = setInterval(()=>{ if(!document.hidden) warmWorker(); }, 240000);
+    document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) warmWorker(); });
+  }
   loadTurnConfig();
   if(!isApk() && pushSupported() && Notification.permission === 'granted') enablePush(false);
   saveFcmToken();
@@ -4197,6 +4215,7 @@ function stopRealtime(){
   if(callListenUnsub){ callListenUnsub(); callListenUnsub = null; }
   if(expiryTimer){ clearInterval(expiryTimer); expiryTimer = null; }
   if(presenceTimer){ clearInterval(presenceTimer); presenceTimer = null; }
+  if(warmTimer){ clearInterval(warmTimer); warmTimer = null; }
   msgStore.clear();
   chats = [];
 }
