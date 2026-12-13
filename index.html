@@ -2614,13 +2614,13 @@ async function runPushTest(kind){
   try{
     const u = firebase.auth().currentUser;
     if(!u){ setOut('❌ Google bilan kirilmagan.'); return; }
-    const base = String(pushWorkerUrl || DEFAULT_PUSH_URL).replace(/\/+$/, '');
-    setOut('1/2: serverga ulanish tekshirilmoqda...\n' + base);
+    const base = GAS_URL ? GAS_URL : String(pushWorkerUrl || DEFAULT_PUSH_URL).replace(/\/+$/, '');
+    setOut('[fayl: GAS-1' + (GAS_URL ? ', Google yoqilgan' : ', Google YOQ') + ']\n1/2: serverga ulanish tekshirilmoqda...\n' + base);
 
     // 1) server ochiladimi? (oddiy so'rov)
     let info = null;
     try{
-      const r0 = await fetch(base + '/');
+      const r0 = await fetchWithTimeout(GAS_URL ? (GAS_URL + '?op=info') : (base + '/'), {}, 15000);
       info = await r0.json();
     }catch(e){
       let why;
@@ -2637,6 +2637,7 @@ async function runPushTest(kind){
     setOut('2/2: sinov yuborilmoqda...\n' + srv);
     const body = { to: u.uid, self: true, kind: kind, text: kind === 'call' ? 'video' : 'Sinov xabari', name: myDisplayName() };
     if(kind === 'call') body.delay = 10;
+    if(kind === 'call' && GAS_URL) setOut("2/2: Telefonni hoziroq BLOKLANG va 10–15 soniya kuting: to'liq ekranli qo'ng'iroq chiqishi kerak.\n" + srv);
     let j;
     try{
       j = await workerPost('/notify', body, false);
@@ -3843,6 +3844,9 @@ document.getElementById('media-input').addEventListener('change', (e)=>{
 /* ================= PUSH BILDIRISHNOMALAR (telefon bloklangan/ilova yopiq bo'lganda) ================= */
 const VAPID_PUBLIC = 'BC6XFcatino1ZOBW4Pwiq7zQVtXJGNOh81TCNXS_eWrOPuNQGXy-P3MZAWw60b3aCUCEsebY3ckjQwyXnzLCdmY';
 const DEFAULT_PUSH_URL = 'https://m-chat.zogorap.workers.dev';
+// Google Apps Script veb-ilova manzili (…/exec). Google ishlagan har joyda ochiladi, VPN kerak emas.
+// Code.gs ni Deploy qilgach, shu yerga yozing:
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzIox_NTiVfXn7d_iygwcApRy3ltFf1uHIKiq1luip7-BDYikoreuSV-9UEqd3oOt6fvg/exec';
 try{ localStorage.removeItem('mchat_push_url'); }catch(e){}
 let pushWorkerUrl = DEFAULT_PUSH_URL;
 
@@ -3927,6 +3931,19 @@ async function workerPost(path, payload, keepalive){
   if(!u) throw new Error('kirilmagan');
   const tok = await u.getIdToken();
   let lastErr = null;
+  // 1) Google Apps Script (google.com domeni — VPN'siz ham ochiladi)
+  if(GAS_URL){
+    try{
+      const r = await fetchWithTimeout(GAS_URL, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(Object.assign({ op: 'notify', token: tok }, payload))
+      }, payload && payload.delay ? 30000 : 20000);
+      const j = await r.json();
+      if(j && !j.error){ j._mode = 'Google'; return j; }
+      lastErr = new Error((j && j.error) || 'gas');
+    }catch(e){ lastErr = e; }
+  }
+  // 2) Cloudflare Worker (zaxira)
   for(const rt of WORKER_ROUTES){
     try{
       let r;
