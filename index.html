@@ -572,6 +572,16 @@ if ('serviceWorker' in navigator) {
   .screen .nav-btn{ color:#1B2B4B; font-weight:600; position:relative; } .screen .nav-btn.active{ color:#1FA350; }
   .screen .nav-btn.active::after{ content:''; position:absolute; left:12%; right:12%; bottom:-4px; height:3px; border-radius:2px; background:var(--green-accent); }
 
+    /* ---------- Ko'ruvchi: tuzatishlar ---------- */
+  .st-vbody{ overflow:hidden; }
+  .st-img.cover{ width:100%; height:100%; max-width:none; max-height:none; object-fit:cover; }
+  .st-tap{ left:0; right:0; touch-action:none; -webkit-user-select:none; user-select:none; }
+  .st-av{ flex:0 0 38px; width:38px; height:38px; min-width:38px; border-radius:50%; object-fit:cover; }
+  .st-vtop .st-spacer{ display:none; }
+  .st-vinfo{ flex:1; min-width:0; } .st-vinfo div{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #st-v-time{ font-size:12px; opacity:.9; } #st-v-left{ font-size:11px; opacity:.7; }
+  .st-comp-body img{ border-radius:10px; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -4441,7 +4451,7 @@ let stWarned = false;
 function stRulesWarn(){ if(!stWarned){ stWarned = true; showToast("Обновите правила Firestore"); } }
 function statusStart(){
   stRefresh();
-  if(!stPollTimer) stPollTimer = setInterval(()=>{ if(!document.hidden) stRefresh(); }, 60000);
+  if(!stPollTimer) stPollTimer = setInterval(()=>{ if(!document.hidden) stRefresh(); }, 180000);
 }
 function statusStop(){
   if(stPollTimer){ clearInterval(stPollTimer); stPollTimer = null; }
@@ -4466,7 +4476,8 @@ async function stPost(item){
     const snap = await db.collection('statuses').doc(uid).get();
     if(snap.exists) cur = stActive((snap.data() || {}).items);
     const items = cur.concat([item]).slice(-ST_MAX_ITEMS);
-    if(JSON.stringify(items).length > 900000){ showToast('История слишком большая'); return false; }
+    while(items.length > 1 && JSON.stringify(items).length > 930000) items.shift();
+    if(JSON.stringify(items).length > 930000){ showToast('История слишком большая'); return false; }
     await stSaveItems(items);
     stMine = items;
     stRenderList();
@@ -4509,9 +4520,9 @@ function stEnsureUi(){
   const v = document.createElement('div');
   v.id = 'st-viewer'; v.className = 'st-overlay'; v.style.display = 'none';
   v.innerHTML = '<div class="st-bars" id="st-bars"></div>' +
-    '<div class="st-top st-vtop"><img id="st-v-av" class="st-av"><div class="st-vinfo"><div id="st-v-name"></div><div id="st-v-time"></div></div><div class="st-spacer"></div><div class="st-x" id="st-v-del" style="display:none">🗑</div><div class="st-x" id="st-v-close">✕</div></div>' +
+    '<div class="st-top st-vtop"><img id="st-v-av" class="st-av"><div class="st-vinfo"><div id="st-v-name"></div><div id="st-v-time"></div><div id="st-v-left"></div></div><div class="st-spacer"></div><div class="st-x" id="st-v-del" style="display:none">🗑</div><div class="st-x" id="st-v-close">✕</div></div>' +
     '<div class="st-vbody" id="st-v-body"></div>' +
-    '<div class="st-tap st-tap-l" id="st-tap-l"></div><div class="st-tap st-tap-r" id="st-tap-r"></div>';
+    '<div class="st-tap" id="st-touch"></div>';
   host.appendChild(v);
   const fi = document.createElement('input');
   fi.type = 'file'; fi.accept = 'image/*'; fi.id = 'st-file'; fi.style.display = 'none';
@@ -4535,8 +4546,7 @@ function stEnsureUi(){
   document.getElementById('st-comp-color').onclick = ()=>{ stBgIdx = (stBgIdx + 1) % ST_BGS.length; document.getElementById('st-comp-body').style.background = ST_BGS[stBgIdx]; };
   document.getElementById('st-comp-send').onclick = stSend;
   document.getElementById('st-v-close').onclick = stCloseViewer;
-  document.getElementById('st-tap-l').onclick = ()=> stStep(-1);
-  document.getElementById('st-tap-r').onclick = ()=> stStep(1);
+  stWireTouch(document.getElementById('st-touch'));
   document.getElementById('st-v-del').onclick = async ()=>{
     const it = stV.items[stV.idx];
     if(!it) return;
@@ -4585,7 +4595,7 @@ async function stSend(){
     item = { id: 's' + Date.now().toString(36), type: 'text', text: t.slice(0, 400), bg: ST_BGS[stBgIdx], ts: Date.now() };
   }else{
     if(!stImgData) return;
-    item = { id: 's' + Date.now().toString(36), type: 'image', img: stImgData, text: document.getElementById('st-comp-cap').value.trim().slice(0, 200), ts: Date.now() };
+    item = { id: 's' + Date.now().toString(36), type: 'image', fit: 'cover', img: stImgData, text: document.getElementById('st-comp-cap').value.trim().slice(0, 200), ts: Date.now() };
   }
   stSending = true;
   const btn = document.getElementById('st-comp-send'); btn.style.opacity = '.5';
@@ -4593,16 +4603,83 @@ async function stSend(){
   stSending = false; btn.style.opacity = '';
   if(ok) document.getElementById('st-composer').style.display = 'none';
 }
+async function stCropCover(dataUrl, w, q){
+  const img = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=> res(i); i.onerror = rej; i.src = dataUrl; });
+  const tr = 9 / 19, sr = img.width / img.height;
+  let sw = img.width, sh = img.height, sx = 0, sy = 0;
+  if(sr > tr){ sw = Math.round(img.height * tr); sx = Math.round((img.width - sw) / 2); } else { sh = Math.round(img.width / tr); sy = Math.round((img.height - sh) / 2); }
+  const ow = Math.min(w, sw), oh = Math.round(ow * 19 / 9);
+  const c = document.createElement('canvas'); c.width = ow; c.height = oh;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.drawImage(img, sx, sy, sw, sh, 0, 0, ow, oh);
+  return c.toDataURL('image/jpeg', q);
+}
 async function stPrepareImage(file){
   const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = ()=> res(r.result); r.onerror = ()=> res(''); r.readAsDataURL(file); });
   if(!dataUrl) return '';
-  const tries = [[960, .72], [800, .6], [680, .5], [560, .45], [440, .4]];
-  for(const t of tries){
-    const out = await thumbFromDataUrl(dataUrl, t[0], t[1]);
-    if(out && out.length <= 110000) return out;
+  let last = '';
+  for(const t of [[1080, .88], [1080, .8], [960, .8], [864, .78], [768, .74], [640, .7], [512, .65]]){
+    try{ last = await stCropCover(dataUrl, t[0], t[1]); }catch(e){ return ''; }
+    if(last.length <= 320000) return last;
   }
-  return '';
+  return last.length <= 600000 ? last : '';
 }
+
+/* ---- Ushlab turish (pauza) va 2 barmoq bilan zoom ---- */
+const stZ = { s: 1, x: 0, y: 0 };
+function stApplyZoom(anim){
+  const b = document.getElementById('st-v-body'), e = b && b.firstElementChild; if(!e) return;
+  e.style.transition = anim ? 'transform .2s' : 'none';
+  e.style.transform = 'translate(' + stZ.x + 'px,' + stZ.y + 'px) scale(' + stZ.s + ')';
+}
+function stFreeze(){
+  if(stV.frozen) return; stV.frozen = true; stPauseTimer();
+  stV.left = Math.max(300, stV.dur - (Date.now() - stV.t0));
+  const f = stV.fill;
+  if(f && f.parentNode){ const pw = f.parentNode.getBoundingClientRect().width || 1; const w = f.getBoundingClientRect().width; f.style.transition = 'none'; f.style.width = (w / pw * 100) + '%'; }
+}
+function stResume(){
+  if(!stV.frozen) return; stV.frozen = false;
+  const f = stV.fill;
+  if(f){ void f.offsetWidth; f.style.transition = 'width ' + stV.left + 'ms linear'; f.style.width = '100%'; }
+  stV.dur = stV.left; stV.t0 = Date.now();
+  stTimer = setTimeout(()=> stStep(1), stV.left);
+}
+function stWireTouch(el){
+  const ptrs = new Map(); let held = false, holdT = null, pinch = null;
+  el.addEventListener('pointerdown', e => {
+    try{ el.setPointerCapture(e.pointerId); }catch(x){}
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(ptrs.size === 1){ held = false; holdT = setTimeout(()=>{ held = true; stFreeze(); }, 250); }
+    else if(ptrs.size === 2){
+      clearTimeout(holdT); held = true; stFreeze();
+      const p = [...ptrs.values()];
+      pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, s: stZ.s, x: stZ.x, y: stZ.y };
+    }
+  });
+  el.addEventListener('pointermove', e => {
+    if(!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if(ptrs.size === 2 && pinch){
+      const p = [...ptrs.values()];
+      stZ.s = Math.min(4, Math.max(1, pinch.s * Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) / pinch.d));
+      stZ.x = pinch.x + (p[0].x + p[1].x) / 2 - pinch.mx; stZ.y = pinch.y + (p[0].y + p[1].y) / 2 - pinch.my;
+      stApplyZoom(false);
+    }
+  });
+  const up = e => {
+    if(!ptrs.has(e.pointerId)) return;
+    const wasOne = ptrs.size === 1; ptrs.delete(e.pointerId);
+    if(ptrs.size === 0){
+      clearTimeout(holdT); pinch = null;
+      if(stZ.s !== 1 || stZ.x || stZ.y){ stZ.s = 1; stZ.x = 0; stZ.y = 0; stApplyZoom(true); }
+      if(held){ held = false; stResume(); }
+      else if(wasOne && e.type === 'pointerup'){ const r = el.getBoundingClientRect(); stStep((e.clientX - r.left) < r.width * 0.35 ? -1 : 1); }
+    }else if(ptrs.size === 1) pinch = null;
+  };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
+
 
 /* ---- Ko'ruvchi ---- */
 const stV = { items: [], idx: 0, uid: '', own: false, queue: [] };
@@ -4627,7 +4704,9 @@ function stShow(){
   bars.innerHTML = stV.items.map((_, i) => '<div class="st-bar"><div class="st-fill" style="width:' + (i < stV.idx ? '100%' : '0') + '"></div></div>').join('');
   const fill = bars.children[stV.idx] && bars.children[stV.idx].firstChild;
   if(fill){ void fill.offsetWidth; fill.style.transition = 'width ' + dur + 'ms linear'; fill.style.width = '100%'; }
-  document.getElementById('st-v-time').textContent = it.sys ? 'Новости M-CHAT' : (stTimeLabel(it.ts) + (stV.own ? ' · ' + stLeftLabel(it.ts) : ''));
+  stV.dur = dur; stV.t0 = Date.now(); stV.fill = fill; stV.frozen = false; stZ.s = 1; stZ.x = 0; stZ.y = 0;
+  document.getElementById('st-v-time').textContent = it.sys ? 'Новости M-CHAT' : stTimeLabel(it.ts);
+  document.getElementById('st-v-left').textContent = (stV.own && !it.sys) ? stLeftLabel(it.ts) : '';
   const body = document.getElementById('st-v-body');
   if(it.type === 'text'){
     body.style.background = /^#[0-9A-Fa-f]{6}$/.test(it.bg || '') ? it.bg : ST_BGS[0];
@@ -4635,7 +4714,7 @@ function stShow(){
     body.firstChild.textContent = it.text || '';
   }else{
     body.style.background = '#000';
-    body.innerHTML = '<img class="st-img"><div class="st-cap"></div>';
+    body.innerHTML = '<img class="st-img' + (it.fit === 'cover' ? ' cover' : '') + '"><div class="st-cap"></div>';
     body.querySelector('img').src = /^data:image\//.test(it.img || '') ? it.img : '';
     const c = body.querySelector('.st-cap'); c.textContent = it.text || ''; c.style.display = it.text ? '' : 'none';
   }
