@@ -582,6 +582,11 @@ if ('serviceWorker' in navigator) {
   #st-v-time{ font-size:12px; opacity:.9; } #st-v-left{ font-size:11px; opacity:.7; }
   .st-comp-body img{ border-radius:10px; }
 
+    /* ---------- Ko'ruvchi: menyu va sanoq ---------- */
+  #st-v-left{ display:none; }
+  #st-viewer, #st-viewer *{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
+  .st-vbody, .st-vbody *{ pointer-events:none; -webkit-user-drag:none; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -4646,14 +4651,17 @@ function stResume(){
   stTimer = setTimeout(()=> stStep(1), stV.left);
 }
 function stWireTouch(el){
-  const ptrs = new Map(); let held = false, holdT = null, pinch = null;
+  const ptrs = new Map(); let t0 = 0, pinch = null, multi = false;
+  const noMenu = e => { e.preventDefault(); };
+  el.addEventListener('contextmenu', noMenu);
+  if(el.parentNode) el.parentNode.addEventListener('contextmenu', noMenu, true);
   el.addEventListener('pointerdown', e => {
     try{ el.setPointerCapture(e.pointerId); }catch(x){}
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if(ptrs.size === 1){ held = false; holdT = setTimeout(()=>{ held = true; stFreeze(); }, 250); }
+    stFreeze();
+    if(ptrs.size === 1){ t0 = Date.now(); multi = false; }
     else if(ptrs.size === 2){
-      clearTimeout(holdT); held = true; stFreeze();
-      const p = [...ptrs.values()];
+      multi = true; const p = [...ptrs.values()];
       pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2, s: stZ.s, x: stZ.x, y: stZ.y };
     }
   });
@@ -4671,10 +4679,12 @@ function stWireTouch(el){
     if(!ptrs.has(e.pointerId)) return;
     const wasOne = ptrs.size === 1; ptrs.delete(e.pointerId);
     if(ptrs.size === 0){
-      clearTimeout(holdT); pinch = null;
+      pinch = null;
       if(stZ.s !== 1 || stZ.x || stZ.y){ stZ.s = 1; stZ.x = 0; stZ.y = 0; stApplyZoom(true); }
-      if(held){ held = false; stResume(); }
-      else if(wasOne && e.type === 'pointerup'){ const r = el.getBoundingClientRect(); stStep((e.clientX - r.left) < r.width * 0.35 ? -1 : 1); }
+      const quick = wasOne && !multi && e.type === 'pointerup' && Date.now() - t0 < 250;
+      if(quick){ const r = el.getBoundingClientRect(); stStep((e.clientX - r.left) < r.width * 0.35 ? -1 : 1); }
+      else stResume();
+      multi = false;
     }else if(ptrs.size === 1) pinch = null;
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
@@ -4706,7 +4716,7 @@ function stShow(){
   if(fill){ void fill.offsetWidth; fill.style.transition = 'width ' + dur + 'ms linear'; fill.style.width = '100%'; }
   stV.dur = dur; stV.t0 = Date.now(); stV.fill = fill; stV.frozen = false; stZ.s = 1; stZ.x = 0; stZ.y = 0;
   document.getElementById('st-v-time').textContent = it.sys ? 'Новости M-CHAT' : stTimeLabel(it.ts);
-  document.getElementById('st-v-left').textContent = (stV.own && !it.sys) ? stLeftLabel(it.ts) : '';
+  document.getElementById('st-v-left').textContent = '';
   const body = document.getElementById('st-v-body');
   if(it.type === 'text'){
     body.style.background = /^#[0-9A-Fa-f]{6}$/.test(it.bg || '') ? it.bg : ST_BGS[0];
