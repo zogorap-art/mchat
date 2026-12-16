@@ -2558,6 +2558,7 @@ if(localStorage.getItem('mchat_authed') === '1'){
 }
 
 const googleProvider = new firebase.auth.GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 function applyProfile(){
   const e = localStorage.getItem('mchat_email');
@@ -2585,15 +2586,32 @@ function onGoogleSignInSuccess(user){
   finishAuth();
 }
 
+let googleBusy = false;
 document.getElementById('google-login-btn').addEventListener('click', ()=>{
+  if(googleBusy) return;
+  googleBusy = true;
   firebase.auth().signInWithPopup(googleProvider)
     .then((result)=>{
+      googleBusy = false;
       onGoogleSignInSuccess(result.user);
     })
     .catch((error)=>{
-      showToast("Kirishda xatolik: " + (error.message || error.code || "noma'lum xato"));
+      googleBusy = false;
+      const c = (error && error.code) || '';
+      // foydalanuvchi oynani yopdi yoki bekor qildi: xato ko'rsatilmaydi
+      if(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return;
+      // oyna ochilmasa, shu sahifaning o'zida Google tanlash sahifasiga o'tadi
+      if(c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment'){
+        firebase.auth().signInWithRedirect(googleProvider).catch(()=>{});
+        return;
+      }
+      if(c === 'auth/network-request-failed'){ showToast("Internet aloqasi yo'q. Qayta urinib ko'ring"); return; }
+      if(c === 'auth/unauthorized-domain'){ showToast("Bu manzil Firebase'da ruxsat etilmagan (Authorized domains)"); return; }
+      showToast("Kirishda xatolik: " + (error.message || c || "noma'lum xato"));
     });
 });
+// redirect orqali qaytgan bo'lsa, kirishni yakunlaydi
+firebase.auth().getRedirectResult().then((r)=>{ if(r && r.user) onGoogleSignInSuccess(r.user); }).catch(()=>{});
 
 firebase.auth().onAuthStateChanged((user)=>{
   if(user){
@@ -2604,6 +2622,7 @@ firebase.auth().onAuthStateChanged((user)=>{
     if(localStorage.getItem('mchat_custom_photo') !== '1'){
       localStorage.setItem('mchat_photo', user.photoURL || '');
     }
+    if(localStorage.getItem('mchat_authed') !== '1') finishAuth();
     applyProfile();
     syncMyProfile();
     startRealtime();
