@@ -4449,7 +4449,9 @@ function stopRealtime(){
 }
 document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) markActiveRead(); });
 /* ================= HOLAT (STORIES) ================= */
-const ST_TTL = 48 * 3600 * 1000;
+const ST_TTL = 48 * 3600 * 1000;                 // eng uzoq muddat (reels)
+const ST_TTL_OWN = 12 * 3600 * 1000;             // o'zimning история: 12 soat
+function stTtl(it){ return it && it.reel ? ST_TTL : ST_TTL_OWN; }   // reels: 48 soat
 const ST_MAX_ITEMS = 6;
 const ST_BGS = ['#0B7A3D','#128C7E','#6A1B9A','#C2185B','#E65100','#1565C0','#2E7D32','#37474F'];
 let stGroups = [];          // boshqalarning holatlari
@@ -4461,7 +4463,7 @@ try{ stSeen = JSON.parse(localStorage.getItem('mchat_status_seen') || '{}') || {
 function stSaveSeen(){ try{ localStorage.setItem('mchat_status_seen', JSON.stringify(stSeen)); }catch(e){} }
 function stActive(items){
   const now = Date.now();
-  return (Array.isArray(items) ? items : []).filter(it => it && typeof it.ts === 'number' && now - it.ts < ST_TTL && (it.type === 'text' || it.type === 'image' || it.type === 'video'))
+  return (Array.isArray(items) ? items : []).filter(it => it && typeof it.ts === 'number' && now - it.ts < stTtl(it) && (it.type === 'text' || it.type === 'image' || it.type === 'video'))
     .sort((a, b) => a.ts - b.ts);
 }
 function stTimeLabel(ts){
@@ -4729,11 +4731,11 @@ function stEnsurePanel(){
   document.addEventListener('click', e => { if(p.style.display !== 'block') return; if(e.target.closest && e.target.closest('.st-panel-box, #st-fab-cam, #st-fab-pen')) return; stClosePanel(); }, true);
   const pick = scope => { stClosePanel(); stScope = scope; fi.value = ''; fi.click(); };
   document.getElementById('st-btn-own').onclick = ()=> pick('me');
-  document.getElementById('st-btn-all').onclick = ()=> pick('all');
+  document.getElementById('st-btn-all').onclick = ()=> pick('reels');
   fi.addEventListener('change', async ()=>{
     const f = fi.files && fi.files[0];
     if(!f) return;
-    if(/^video\//.test(f.type)){ stPostVideo(f, stScope === 'all'); return; }
+    if(/^video\//.test(f.type)){ stPostVideo(f, stScope); return; }
     if(!/^image\//.test(f.type)){ showToast('Выберите фото или видео'); return; }
     showToast('Подготовка фото...');
     const data = await stPrepareImage(f);
@@ -4749,7 +4751,8 @@ function stOpenPanel(){
   stEnsurePanel();
   document.getElementById('st-panel').style.display = 'block';
 }
-async function stPostVideo(file, pub){
+async function stPostVideo(file, scope){
+  const pub = scope !== 'me', reel = scope === 'reels';
   const db = getDb(), uid = myUid();
   if(!db || !uid){ showToast('Войдите, чтобы добавить историю'); return; }
   try{
@@ -4762,7 +4765,7 @@ async function stPostVideo(file, pub){
     hideVidProg();
     if(blob.size > MAX_VIDEO_BYTES){ showToast('Видео слишком большое'); return; }
     showToast('Публикация...');
-    const total = Math.ceil(blob.size / VIDEO_CHUNK), mid = randomMid(), now = Date.now(), exp = new Date(now + ST_TTL);
+    const total = Math.ceil(blob.size / VIDEO_CHUNK), mid = randomMid(), now = Date.now(), exp = new Date(now + (reel ? ST_TTL : ST_TTL_OWN));
     const batch = db.batch();
     for(let i = 0; i < total; i++){
       const du = await blobToDataUrl(blob.slice(i * VIDEO_CHUNK, (i + 1) * VIDEO_CHUNK));
@@ -4770,7 +4773,7 @@ async function stPostVideo(file, pub){
     }
     await batch.commit();
     stVidCache.set(mid, URL.createObjectURL(blob));
-    const item = { id: 's' + now.toString(36), type: 'video', mid: mid, mime: mime, total: total, dur: Math.round(vi.duration || 10), ts: now, pub: !!pub };
+    const item = { id: 's' + now.toString(36), type: 'video', mid: mid, mime: mime, total: total, dur: Math.round(vi.duration || 10), ts: now, pub: pub, reel: reel };
     await stPost(item);
   }catch(e){ hideVidProg(); showToast(e && e.code ? dbErrorHelp(e.code) : 'Не удалось опубликовать видео'); }
 }
@@ -4809,10 +4812,10 @@ async function stSend(){
   if(stMode === 'text'){
     const t = document.getElementById('st-comp-text').value.trim();
     if(!t){ showToast('Введите текст'); return; }
-    item = { id: 's' + Date.now().toString(36), type: 'text', text: t.slice(0, 400), bg: ST_BGS[stBgIdx], ts: Date.now(), pub: stScope === 'all' };
+    item = { id: 's' + Date.now().toString(36), type: 'text', text: t.slice(0, 400), bg: ST_BGS[stBgIdx], ts: Date.now(), pub: stScope !== 'me', reel: stScope === 'reels' };
   }else{
     if(!stImgData) return;
-    item = { id: 's' + Date.now().toString(36), type: 'image', fit: 'cover', img: stImgData, text: document.getElementById('st-comp-cap').value.trim().slice(0, 200), ts: Date.now(), pub: stScope === 'all' };
+    item = { id: 's' + Date.now().toString(36), type: 'image', fit: 'cover', img: stImgData, text: document.getElementById('st-comp-cap').value.trim().slice(0, 200), ts: Date.now(), pub: stScope !== 'me', reel: stScope === 'reels' };
   }
   stSending = true;
   const btn = document.getElementById('st-comp-send'); btn.style.opacity = '.5';
