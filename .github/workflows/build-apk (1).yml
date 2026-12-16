@@ -986,7 +986,7 @@ jobs:
           cat > 'android/app/src/main/res/values/colors.xml' <<'MCHAT_EOF_7'
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="brand">#075E54</color>
+              <color name="brand">#0B7A3D</color>
               <color name="call_bg">#1C1C1E</color>
           </resources>
           MCHAT_EOF_7
@@ -1005,6 +1005,34 @@ jobs:
               </style>
           </resources>
           MCHAT_EOF_8
+          mkdir -p android/app/src/main/res/values-v31
+          cat > 'android/app/src/main/res/drawable/splash_empty.xml' <<'MCHAT_EOF_S1'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:fillColor="#00000000" android:pathData="M0,0h24v24H0z" />
+          </vector>
+          MCHAT_EOF_S1
+          cat > 'android/app/src/main/res/values-v31/styles.xml' <<'MCHAT_EOF_S2'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+                  <item name="android:windowBackground">@color/brand</item>
+                  <item name="colorPrimary">@color/brand</item>
+                  <item name="colorPrimaryDark">@color/brand</item>
+                  <item name="android:windowSplashScreenBackground">@color/brand</item>
+                  <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_empty</item>
+              </style>
+              <style name="CallTheme" parent="@android:style/Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@color/call_bg</item>
+                  <item name="android:statusBarColor">@color/call_bg</item>
+                  <item name="android:navigationBarColor">@color/call_bg</item>
+              </style>
+          </resources>
+          MCHAT_EOF_S2
           cat > 'android/build.gradle' <<'MCHAT_EOF_9'
           plugins {
               id 'com.android.application' version '8.5.2' apply false
