@@ -907,8 +907,8 @@ if ('serviceWorker' in navigator) {
   .lang-sub{ font-size:12.5px; color:var(--text-grey); margin-top:1px; }
   .lang-item svg{ width:22px; height:22px; color:#0B7A3D; margin-left:auto; visibility:hidden; }
   .lang-item.sel svg{ visibility:visible; }
-  .st-panel-bg{ position:absolute; inset:0; z-index:60; background:transparent; display:none; }
-  .st-panel-box{ position:absolute; left:7.7%; width:72%; top:69.9%; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:11px; background:#000; border-radius:24px; box-shadow:0 6px 22px rgba(0,0,0,.35); }
+  .st-panel-bg{ position:absolute; inset:0; z-index:60; background:transparent; display:none; pointer-events:none; }
+  .st-panel-box{ position:absolute; left:7.7%; width:70%; top:69.9%; pointer-events:auto; box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:11px; background:#000; border-radius:24px; box-shadow:0 6px 22px rgba(0,0,0,.35); }
   .st-pill{ display:flex; align-items:center; gap:10px; height:52px; padding:0 16px 0 12px; border-radius:999px; background:linear-gradient(180deg,#f3fbff 0%,#e6f4fd 55%,#c4e4fc 100%); color:#0d0d77; font-weight:800; cursor:pointer; -webkit-tap-highlight-color:transparent; box-shadow:inset 0 0 0 1px rgba(255,255,255,.75); }
   .st-pill:active{ filter:brightness(.94); }
   .st-pill .ic{ width:40px; height:40px; flex:none; }
@@ -4675,7 +4675,7 @@ function stEnsurePanel(){
   const fi = document.createElement('input');
   fi.type = 'file'; fi.accept = 'image/*,video/*'; fi.id = 'st-file2'; fi.style.display = 'none';
   host.appendChild(fi);
-  p.addEventListener('click', e => { if(e.target === p) stClosePanel(); });
+  document.addEventListener('click', e => { if(p.style.display !== 'block') return; if(e.target.closest && e.target.closest('.st-panel-box, #st-fab-cam, #st-fab-pen')) return; stClosePanel(); }, true);
   const pick = scope => { stClosePanel(); stScope = scope; fi.value = ''; fi.click(); };
   document.getElementById('st-btn-own').onclick = ()=> pick('me');
   document.getElementById('st-btn-all').onclick = ()=> pick('all');
@@ -4692,13 +4692,11 @@ function stEnsurePanel(){
 }
 function stClosePanel(){
   const p = document.getElementById('st-panel'); if(p) p.style.display = 'none';
-  const pen = document.getElementById('st-fab-pen'); if(pen) pen.style.display = '';
 }
 function stOpenPanel(){
   if(!myUid()){ showToast('Войдите, чтобы добавить историю'); return; }
   stEnsurePanel();
   document.getElementById('st-panel').style.display = 'block';
-  const pen = document.getElementById('st-fab-pen'); if(pen) pen.style.display = 'none';
 }
 async function stPostVideo(file, pub){
   const db = getDb(), uid = myUid();
@@ -4924,8 +4922,8 @@ function stCloseViewer(){
   document.querySelectorAll('[data-nav="status"]').forEach(b => b.addEventListener('click', ()=> stRefresh()));
   const pen = document.getElementById('st-fab-pen'), cam = document.getElementById('st-fab-cam'), all = document.getElementById('st-all-card');
   const need = ()=>{ if(!myUid()){ showToast("Войдите, чтобы добавить историю"); return false; } return true; };
-  if(pen) pen.addEventListener('click', stOpenPanel);
-  if(cam) cam.addEventListener('click', stOpenPanel);
+  if(pen) pen.addEventListener('click', ()=>{ stClosePanel(); if(need()){ stScope = 'all'; stOpenComposer('text'); } });
+  if(cam) cam.addEventListener('click', ()=>{ const p = document.getElementById('st-panel'); if(p && p.style.display === 'block') stClosePanel(); else stOpenPanel(); });
   if(all) all.addEventListener('click', ()=>{
     const q = stList.filter(g => g.items && g.items.length);
     if(!q.length){ showToast('Историй пока нет'); return; }
