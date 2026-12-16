@@ -592,6 +592,15 @@ if ('serviceWorker' in navigator) {
   #st-viewer, #st-viewer *{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
   .st-vbody, .st-vbody *{ pointer-events:none; -webkit-user-drag:none; }
 
+    /* ---------- Istoriya halqasi: sariq-pushti gradient ---------- */
+  .st-cring{ background:linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%); }
+  .st-cring:not(.off) img{ border:2px solid #fff; background:#fff; }
+  .st-cring.seen{ background:#C5CACC; }
+  .st-bigav{ border:3px solid transparent; background:linear-gradient(#fff,#fff) padding-box, #D5DBD8 border-box; }
+  .st-bigav.has{ background:linear-gradient(#fff,#fff) padding-box, linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%) border-box; }
+  .chat-item .avatar.hasst{ box-sizing:border-box; padding:2px; border:3px solid transparent; background:linear-gradient(#fff,#fff) padding-box, linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%) border-box; }
+  .chat-item .avatar.hasst.seen{ background:linear-gradient(#fff,#fff) padding-box, #C5CACC border-box; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -1373,7 +1382,7 @@ function renderChatList(){
   const list = document.getElementById('chat-list');
   list.innerHTML = pushBannerHtml() + (chats.length ? '' : '<div class="nc-note" style="padding:28px 24px;text-align:center;">Hozircha suhbat yo\'q. Pastdagi yangi suhbat tugmasi orqali do\'stingizni telefon raqami bilan toping.</div>') + chats.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c => `
     <div class="chat-item" data-id="${c.id}">
-      <img class="avatar" src="${c.avatar}">
+      <img class="avatar${stRingCls(c.peerUid)}" src="${c.avatar}">
       <div class="chat-info">
         <div class="chat-row1">
           <div class="chat-name">${escHtml(c.name)}</div>
@@ -1389,6 +1398,11 @@ function renderChatList(){
   list.querySelectorAll('.chat-item').forEach(el=>{
     el.addEventListener('click', ()=> openChat(Number(el.dataset.id)));
   });
+  list.querySelectorAll('.chat-item .avatar.hasst').forEach(img => img.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const c = chats.find(x => x.id === Number(img.closest('.chat-item').dataset.id));
+    if(c) stOpenChatStory(c.peerUid);
+  }));
 }
 
 function fmtCallTime(ts){
@@ -4501,9 +4515,20 @@ function stAgo(ts){
   const h = Math.floor(m / 60);
   return h + ' ' + stRu(h, 'час', 'часа', 'часов') + ' назад';
 }
+function stRingCls(uid){
+  try{
+    const g = stGroups.find(x => x.uid === uid);
+    if(!g || !g.items.length) return '';
+    return g.latest > (stSeen[uid] || 0) ? ' hasst' : ' hasst seen';
+  }catch(e){ return ''; }
+}
+function stOpenChatStory(uid){
+  const g = stGroups.find(x => x.uid === uid);
+  if(g && g.items.length) stOpenViewer(g, false, []);
+}
 function stRenderList(){
   const myAv = document.getElementById('st-my-avatar');
-  if(myAv){ myAv.src = stMyFull(); }
+  if(myAv){ myAv.src = stMyFull(); myAv.classList.toggle('has', stMine.length > 0); }
   const nm = document.getElementById('st-my-name'); if(nm) nm.textContent = localStorage.getItem('mchat_name') || 'Я';
   const sub = document.getElementById('st-my-sub');
   if(sub) sub.textContent = stMine.length ? ('Ваша История ' + stAgo(stMine[stMine.length - 1].ts)) : 'Добавить историю';
@@ -4574,6 +4599,7 @@ async function stRefresh(){
     }catch(e){}
   }finally{ stLoading = false; }
   stRenderList();
+  try{ renderChatList(); }catch(e){}
 }
 let stWarned = false;
 function stRulesWarn(){ if(!stWarned){ stWarned = true; showToast("Обновите правила Firestore"); } }
@@ -4963,6 +4989,7 @@ function stCloseViewer(){
   const v = document.getElementById('st-viewer');
   if(v) v.style.display = 'none';
   stRenderList();
+  try{ renderChatList(); }catch(e){}
 }
 
 /* ---- Ulash ---- */
