@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://m-chat.zogorap.workers.dev">
 <link rel="dns-prefetch" href="https://m-chat.zogorap.workers.dev">
+<link rel="preconnect" href="https://accounts.google.com">
+<link rel="preconnect" href="https://mchat-5e7cc.firebaseapp.com">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="preconnect" href="https://firestore.googleapis.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -44,7 +47,7 @@ if ('serviceWorker' in navigator) {
   html,body{height:100%; overflow:hidden;}
   body{
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
-    background:#000;
+    background:#0B7A3D;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -2586,29 +2589,57 @@ function onGoogleSignInSuccess(user){
   finishAuth();
 }
 
+/* Google Web client ID (Firebase Console -> Authentication -> Sign-in method -> Google -> Web SDK configuration).
+   Bo'sh bo'lsa, kirish oldingidek oyna (popup) orqali ishlaydi. Yozilsa, hisob tanlash paneli shu ekranning o'zida chiqadi. */
+const GOOGLE_WEB_CLIENT_ID = '';
 let googleBusy = false;
+function handleGoogleError(error){
+  googleBusy = false;
+  const c = (error && error.code) || '';
+  // foydalanuvchi oynani yopdi yoki bekor qildi: xato ko'rsatilmaydi
+  if(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return;
+  // oyna ochilmasa, shu sahifaning o'zida Google tanlash sahifasiga o'tadi
+  if(c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment'){
+    firebase.auth().signInWithRedirect(googleProvider).catch(()=>{});
+    return;
+  }
+  if(c === 'auth/network-request-failed'){ showToast("Internet aloqasi yo'q. Qayta urinib ko'ring"); return; }
+  if(c === 'auth/unauthorized-domain'){ showToast("Bu manzil Firebase'da ruxsat etilmagan (Authorized domains)"); return; }
+  showToast("Kirishda xatolik: " + ((error && error.message) || c || "noma'lum xato"));
+}
+function googlePopupSignIn(){
+  firebase.auth().signInWithPopup(googleProvider)
+    .then((result)=>{ googleBusy = false; onGoogleSignInSuccess(result.user); })
+    .catch(handleGoogleError);
+}
+function googlePanelSignIn(){
+  // Hisob tanlash paneli sahifani almashtirmasdan shu ekranda chiqadi (Google Identity Services)
+  google.accounts.id.initialize({
+    client_id: GOOGLE_WEB_CLIENT_ID,
+    callback: (resp)=>{
+      const cred = firebase.auth.GoogleAuthProvider.credential(resp.credential);
+      firebase.auth().signInWithCredential(cred)
+        .then((result)=>{ googleBusy = false; onGoogleSignInSuccess(result.user); })
+        .catch(handleGoogleError);
+    },
+    use_fedcm_for_prompt: true,
+    auto_select: false,
+    cancel_on_tap_outside: true,
+    itp_support: true
+  });
+  google.accounts.id.prompt((n)=>{
+    if(n.isNotDisplayed && n.isNotDisplayed()){ googlePopupSignIn(); return; }   // panel ko'rsatilmasa, oyna orqali
+    if(n.isSkippedMoment && n.isSkippedMoment()){ googlePopupSignIn(); return; }
+    if(n.isDismissedMoment && n.isDismissedMoment()) googleBusy = false;        // panel yopildi
+  });
+}
 document.getElementById('google-login-btn').addEventListener('click', ()=>{
   if(googleBusy) return;
   googleBusy = true;
-  firebase.auth().signInWithPopup(googleProvider)
-    .then((result)=>{
-      googleBusy = false;
-      onGoogleSignInSuccess(result.user);
-    })
-    .catch((error)=>{
-      googleBusy = false;
-      const c = (error && error.code) || '';
-      // foydalanuvchi oynani yopdi yoki bekor qildi: xato ko'rsatilmaydi
-      if(c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') return;
-      // oyna ochilmasa, shu sahifaning o'zida Google tanlash sahifasiga o'tadi
-      if(c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment'){
-        firebase.auth().signInWithRedirect(googleProvider).catch(()=>{});
-        return;
-      }
-      if(c === 'auth/network-request-failed'){ showToast("Internet aloqasi yo'q. Qayta urinib ko'ring"); return; }
-      if(c === 'auth/unauthorized-domain'){ showToast("Bu manzil Firebase'da ruxsat etilmagan (Authorized domains)"); return; }
-      showToast("Kirishda xatolik: " + (error.message || c || "noma'lum xato"));
-    });
+  try{
+    if(GOOGLE_WEB_CLIENT_ID && window.google && google.accounts && google.accounts.id){ googlePanelSignIn(); return; }
+  }catch(e){}
+  googlePopupSignIn();
 });
 // redirect orqali qaytgan bo'lsa, kirishni yakunlaydi
 firebase.auth().getRedirectResult().then((r)=>{ if(r && r.user) onGoogleSignInSuccess(r.user); }).catch(()=>{});
