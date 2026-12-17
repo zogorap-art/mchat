@@ -622,6 +622,18 @@ if ('serviceWorker' in navigator) {
   .st-cring img, .st-cring:not(.off) img, .st-cring.off img, .st-cring.off.new img{ border:0; border-radius:50%; object-fit:cover; background:transparent; }
   .chat-item .avatar.hasst{ padding:0; }
 
+    /* ---------- Uchala doira: bir xil o'lcham (64px) va bir xil o'q ---------- */
+  :root{ --st-d:64px; --st-grad:linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%); }
+  .my-status-avatar{ position:relative; width:var(--st-d); height:var(--st-d); flex:0 0 var(--st-d); box-sizing:border-box; padding:3px; border-radius:50%; background:transparent; }
+  .my-status-avatar.has{ background:var(--st-grad); }
+  .my-status-avatar .st-bigav{ display:block; width:100%; height:100%; margin:0; padding:0; border:0; border-radius:50%; object-fit:cover; background:#fff; }
+  .st-groupic{ position:relative; width:var(--st-d); height:var(--st-d); flex:0 0 var(--st-d); box-sizing:border-box; border-radius:50%; background:transparent; }
+  .st-groupic::after{ content:''; position:absolute; inset:3px; border-radius:50%; background:#1FA350; z-index:0; }
+  .st-groupic svg{ position:relative; z-index:1; width:34px; height:34px; }
+  .st-groupic::before{ z-index:2; inset:0; padding:3px; }
+  .st-cring, .st-cring.off, .st-cring.off.new{ width:var(--st-d); height:var(--st-d); box-sizing:border-box; padding:3px; margin:0 auto; }
+  .st-circles{ padding-left:22px; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -4553,7 +4565,7 @@ function stOpenChatStory(uid){
 }
 function stRenderList(){
   const myAv = document.getElementById('st-my-avatar');
-  if(myAv){ myAv.src = stMyFull(); myAv.classList.toggle('has', stMine.length > 0 && stMine[stMine.length - 1].ts > (stSeen[myUid()] || 0)); }
+  if(myAv){ myAv.src = stMyFull(); myAv.parentNode.classList.toggle('has', stMine.length > 0 && stMine[stMine.length - 1].ts > (stSeen[myUid()] || 0)); }
   const nm = document.getElementById('st-my-name'); if(nm) nm.textContent = localStorage.getItem('mchat_name') || 'Я';
   const sub = document.getElementById('st-my-sub');
   if(sub) sub.textContent = stMine.length ? ('Ваша История ' + stAgo(stMine[stMine.length - 1].ts)) : 'Добавить историю';
