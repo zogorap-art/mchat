@@ -4644,7 +4644,7 @@ function stRenderList(){
   });
   stList = [stOfficial].concat(fr);
   const gi = document.querySelector('.st-groupic');
-  if(gi){ const any = stList.some(stIsUnseen); gi.classList.toggle('new', any); gi.classList.toggle('seen', !any); }
+  if(gi){ gi.classList.toggle('new', rlHasNew()); gi.classList.remove('seen'); }
   box.innerHTML = stList.map((g, i) => {
     const off = g.uid === 'mchat', unseen = stIsUnseen(g);
     return '<div class="st-circ" data-i="' + i + '"><div class="st-cring' + (off ? ' off' : '') + (off && unseen ? ' new' : '') + (unseen ? '' : ' seen') + '"><img src="' + escHtml(off ? ST_OFF_AV : safePhoto(g.photo)) + '"></div>' +
@@ -5181,6 +5181,7 @@ async function rlOpenFeed(){
   document.getElementById('rl-feed').innerHTML = '<div class="rl-empty">Загрузка...</div>';
   await rlFetchPage();
   rlRender();
+  rlMarkSeen();
 }
 function rlClose(){
   document.querySelectorAll('#rl-feed video').forEach(v => v.pause());
@@ -5297,6 +5298,33 @@ async function rlDelete(i, el){
   }catch(e){ showToast('Не удалось удалить'); }
 }
 
+
+/* ---- Reels: yangisi bormi (halqa) ---- */
+let rlSeenTs = Number(localStorage.getItem('mchat_rl_seen') || 0), rlNewestTs = 0, rlCheckedAt = 0;
+function rlHasNew(){ try{ return rlNewestTs > rlSeenTs; }catch(e){ return false; } }
+function rlMarkSeen(){
+  let m = 0; rlItems.forEach(r => { if((r.createdAt || 0) > m) m = r.createdAt; });
+  if(m > rlSeenTs){ rlSeenTs = m; try{ localStorage.setItem('mchat_rl_seen', String(m)); }catch(e){} }
+  stRenderList();
+}
+async function rlCheckNew(){
+  const db = getDb(), me = myUid(); if(!db || !me) return;
+  if(Date.now() - rlCheckedAt < 150000) return; rlCheckedAt = Date.now();
+  try{
+    const q = db.collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
+    let last = null, newest = 0;
+    for(let n = 0; n < 3; n++){
+      const s = await (last ? q.startAfter(last) : q).limit(1).get(); if(!s.docs.length) break;
+      last = s.docs[0]; const d = last.data();
+      if(d.uid !== me){ newest = d.createdAt || 0; break; }
+    }
+    rlNewestTs = newest; stRenderList();
+  }catch(e){}
+}
+(function rlRefreshHook(){
+  const o = stRefresh;
+  stRefresh = async function(){ try{ return await o.apply(this, arguments); } finally { rlCheckNew(); } };
+})();
 
 /* ---- "История общий reels" -> umumiy Reels lentasiga ---- */
 async function rlPublishItem(item){
