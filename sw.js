@@ -1,4 +1,4 @@
-const CACHE_NAME = "mchat-cache-v10";
+const CACHE_NAME = "mchat-cache-v11";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-32.png", "./icon-16.png"];
 
 self.addEventListener("install", (event) => {
@@ -22,7 +22,8 @@ self.addEventListener("fetch", (event) => {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
   event.respondWith(
-    fetch(req)
+    // no-cache: brauzerning 10 daqiqalik GitHub Pages keshiga qaramay, har safar serverdan yangisini tekshiradi
+    fetch(req, { cache: "no-cache" })
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
