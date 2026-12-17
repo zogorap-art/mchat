@@ -609,6 +609,19 @@ if ('serviceWorker' in navigator) {
   .st-groupic.new::before{ background:linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%); }
   .st-groupic.seen::before{ background:#C5CACC; }
 
+    /* ---------- Bir xil o'lcham, bo'shliqsiz ramka, ko'rilgach yo'qoladi ---------- */
+  .st-bigav{ width:62px; height:62px; box-sizing:border-box; border:3px solid transparent; background:#fff; }
+  .st-bigav.has{ background:linear-gradient(#fff,#fff) padding-box, linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%) border-box; }
+  .st-groupic{ width:62px; height:62px; }
+  .st-groupic::before{ inset:0; padding:3px; }
+  .st-groupic.seen::before{ background:transparent; }
+  .st-cring, .st-cring.off, .st-cring.off.new{ width:62px; height:62px; margin:0 auto; padding:3px; box-sizing:border-box; border-radius:50%; box-shadow:none; }
+  .st-cring.off{ background:transparent; }
+  .st-cring.off.new{ background:linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%); }
+  .st-cring.seen, .st-cring.off.seen{ background:transparent; }
+  .st-cring img, .st-cring:not(.off) img, .st-cring.off img, .st-cring.off.new img{ border:0; border-radius:50%; object-fit:cover; background:transparent; }
+  .chat-item .avatar.hasst{ padding:0; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -4531,7 +4544,7 @@ function stRingCls(uid){
   try{
     const g = stGroups.find(x => x.uid === uid);
     if(!g || !g.items.length) return '';
-    return g.latest > (stSeen[uid] || 0) ? ' hasst' : ' hasst seen';
+    return g.latest > (stSeen[uid] || 0) ? ' hasst' : '';
   }catch(e){ return ''; }
 }
 function stOpenChatStory(uid){
@@ -4540,7 +4553,7 @@ function stOpenChatStory(uid){
 }
 function stRenderList(){
   const myAv = document.getElementById('st-my-avatar');
-  if(myAv){ myAv.src = stMyFull(); myAv.classList.toggle('has', stMine.length > 0); }
+  if(myAv){ myAv.src = stMyFull(); myAv.classList.toggle('has', stMine.length > 0 && stMine[stMine.length - 1].ts > (stSeen[myUid()] || 0)); }
   const nm = document.getElementById('st-my-name'); if(nm) nm.textContent = localStorage.getItem('mchat_name') || 'Я';
   const sub = document.getElementById('st-my-sub');
   if(sub) sub.textContent = stMine.length ? ('Ваша История ' + stAgo(stMine[stMine.length - 1].ts)) : 'Добавить историю';
@@ -4990,7 +5003,7 @@ function stShow(){
     const c = body.querySelector('.st-cap'); c.textContent = it.text || ''; c.style.display = it.text ? '' : 'none';
   }
   if(it.sys){ stSeen.mchat_welcome = 1; stSaveSeen(); }
-  if(!stV.own && it.ts > (stSeen[stV.uid] || 0)){ stSeen[stV.uid] = it.ts; stSaveSeen(); }
+  if(it.ts > (stSeen[stV.uid] || 0)){ stSeen[stV.uid] = it.ts; stSaveSeen(); }
   if(it.type !== 'video') stTimer = setTimeout(()=> stStep(1), dur);
 }
 function stStep(d){
