@@ -1219,7 +1219,6 @@ if ('serviceWorker' in navigator) {
     <div class="detail-body">
       <div class="profile-edit-avatar-wrap">
         <img id="profile-edit-avatar" src="" alt="">
-        <span id="profile-edit-avatar-change">Rasmni o'zgartirish</span>
       </div>
       <div class="field-label">Ism</div>
       <input class="field-input" id="profile-edit-name" type="text" placeholder="Ismingiz">
@@ -2707,7 +2706,6 @@ document.getElementById('row-account').addEventListener('click', ()=>{
   document.getElementById('settings-profile-row').click();
 });
 document.getElementById('profile-edit-back').addEventListener('click', ()=> goTo('screen-settings'));
-document.getElementById('profile-edit-avatar-change').addEventListener('click', ()=> avatarFileInput.click());
 document.getElementById('profile-edit-avatar').addEventListener('click', openAvatarViewer);
 document.getElementById('profile-edit-save').addEventListener('click', ()=>{
   const name = document.getElementById('profile-edit-name').value.trim();
