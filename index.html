@@ -601,6 +601,14 @@ if ('serviceWorker' in navigator) {
   .chat-item .avatar.hasst{ box-sizing:border-box; padding:2px; border:3px solid transparent; background:linear-gradient(#fff,#fff) padding-box, linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%) border-box; }
   .chat-item .avatar.hasst.seen{ background:linear-gradient(#fff,#fff) padding-box, #C5CACC border-box; }
 
+    /* ---------- M-CHAT va "Все Reels" halqasi ---------- */
+  .st-groupic{ position:relative; }
+  .st-groupic::before{ content:''; position:absolute; inset:-7px; border-radius:50%; padding:3px; pointer-events:none;
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite:exclude; }
+  .st-groupic.new::before{ background:linear-gradient(45deg,#FFD600 0%,#FFA726 30%,#FF2D87 70%,#E91E63 100%); }
+  .st-groupic.seen::before{ background:#C5CACC; }
+
   /* ---------- Calls screen ---------- */
   .calls-list{ flex:1; overflow-y:auto; background:#fff; }
   .call-row{
@@ -4515,6 +4523,10 @@ function stAgo(ts){
   const h = Math.floor(m / 60);
   return h + ' ' + stRu(h, 'час', 'часа', 'часов') + ' назад';
 }
+function stIsUnseen(g){
+  if(g.uid === 'mchat') return g.items.length ? g.latest > (stSeen.mchat || 0) : !stSeen.mchat_welcome;
+  return !!(g.items.length && g.latest > (stSeen[g.uid] || 0));
+}
 function stRingCls(uid){
   try{
     const g = stGroups.find(x => x.uid === uid);
@@ -4538,9 +4550,11 @@ function stRenderList(){
     return ux !== uy ? (ux ? -1 : 1) : y.latest - x.latest;
   });
   stList = [stOfficial].concat(fr);
+  const gi = document.querySelector('.st-groupic');
+  if(gi){ const any = stList.some(stIsUnseen); gi.classList.toggle('new', any); gi.classList.toggle('seen', !any); }
   box.innerHTML = stList.map((g, i) => {
-    const off = g.uid === 'mchat', unseen = g.items.length && g.latest > (stSeen[g.uid] || 0);
-    return '<div class="st-circ" data-i="' + i + '"><div class="st-cring' + (off ? ' off' : '') + (off && unseen ? ' new' : '') + (unseen || (off && !g.items.length) ? '' : ' seen') + '"><img src="' + escHtml(off ? ST_OFF_AV : safePhoto(g.photo)) + '"></div>' +
+    const off = g.uid === 'mchat', unseen = stIsUnseen(g);
+    return '<div class="st-circ" data-i="' + i + '"><div class="st-cring' + (off ? ' off' : '') + (off && unseen ? ' new' : '') + (unseen ? '' : ' seen') + '"><img src="' + escHtml(off ? ST_OFF_AV : safePhoto(g.photo)) + '"></div>' +
       '<div class="st-cn' + (off ? ' off' : '') + '">' + escHtml(g.name) + '</div></div>';
   }).join('');
   box.querySelectorAll('.st-circ').forEach(el => el.addEventListener('click', ()=>{
@@ -4975,6 +4989,7 @@ function stShow(){
     body.querySelector('img').src = /^data:image\//.test(it.img || '') ? it.img : '';
     const c = body.querySelector('.st-cap'); c.textContent = it.text || ''; c.style.display = it.text ? '' : 'none';
   }
+  if(it.sys){ stSeen.mchat_welcome = 1; stSaveSeen(); }
   if(!stV.own && it.ts > (stSeen[stV.uid] || 0)){ stSeen[stV.uid] = it.ts; stSaveSeen(); }
   if(it.type !== 'video') stTimer = setTimeout(()=> stStep(1), dur);
 }
@@ -5006,7 +5021,7 @@ function stCloseViewer(){
   if(pen) pen.addEventListener('click', ()=>{ stClosePanel(); if(need()){ stScope = 'all'; stOpenComposer('text'); } });
   if(cam) cam.addEventListener('click', ()=>{ const p = document.getElementById('st-panel'); if(p && p.style.display === 'block') stClosePanel(); else stOpenPanel(); });
   if(all) all.addEventListener('click', ()=>{
-    const q = stList.filter(g => g.items && g.items.length);
+    const q = stList.map(g => (g.uid === 'mchat' && !g.items.length) ? Object.assign({}, g, { items: [ST_WELCOME] }) : g).filter(g => g.items && g.items.length);
     if(!q.length){ showToast('Историй пока нет'); return; }
     stOpenViewer(q[0], false, q.slice(1));
   });
