@@ -978,6 +978,38 @@ if ('serviceWorker' in navigator) {
   #av-viewer .av-name{ margin-top:20px; font-size:19px; font-weight:700; color:#111; word-break:break-word; }
   #av-viewer .av-change{ margin-top:16px; display:inline-block; padding:11px 22px; border-radius:999px; border:2px solid #0B7A3D; color:#0B7A3D; font-size:14.5px; font-weight:700; cursor:pointer; -webkit-tap-highlight-color:transparent; }
   #av-viewer .av-change:active{ background:#e6f4ea; }
+  /* ---------- Reels ---------- */
+  .rl-menubg{ position:absolute; inset:0; z-index:44; background:rgba(0,0,0,.25); }
+  .rl-menubox{ position:absolute; left:28px; right:92px; bottom:calc(100px + env(safe-area-inset-bottom)); background:#000; border-radius:26px; padding:10px; display:flex; flex-direction:column; gap:10px; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  .rl-mbtn{ display:flex; align-items:center; gap:10px; height:52px; padding:0 14px 0 10px; border-radius:26px; background:linear-gradient(#F3F8FF,#CFE3FF); color:#1A1AA6; }
+  .rl-mbtn b{ flex:1; font-size:16px; text-align:center; } .rl-mbtn i{ font-style:normal; font-size:26px; } .rl-mic{ width:38px; display:flex; justify-content:center; }
+  .rl-overlay{ position:absolute; inset:0; z-index:45; background:#000; color:#fff; overflow:hidden; }
+  .rl-feed{ position:absolute; inset:0; overflow-y:scroll; scroll-snap-type:y mandatory; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; }
+  .rl-item{ position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; overflow:hidden; background:#000; }
+  .rl-item::after{ content:''; position:absolute; left:0; right:0; bottom:0; height:38%; background:linear-gradient(transparent,rgba(0,0,0,.55)); pointer-events:none; z-index:2; }
+  .rl-media{ position:absolute; inset:0; }
+  .rl-vid, .rl-img{ display:block; width:100%; height:100%; object-fit:cover; }
+  .rl-load, .rl-empty{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; line-height:1.5; color:#ddd; font-size:15px; padding:0 30px; }
+  .rl-top{ position:absolute; left:12px; top:calc(14px + env(safe-area-inset-top)); display:flex; align-items:center; gap:10px; z-index:4; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+  .rl-av{ width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #fff; background:#333; }
+  .rl-name{ font-size:17px; font-weight:600; }
+  .rl-x{ position:absolute; right:10px; top:calc(10px + env(safe-area-inset-top)); width:46px; height:46px; display:flex; align-items:center; justify-content:center; font-size:26px; z-index:6; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+  .rl-cap{ position:absolute; left:16px; right:16px; bottom:92px; font-size:15px; z-index:4; text-shadow:0 1px 4px rgba(0,0,0,.8); }
+  .rl-prog{ position:absolute; left:18px; right:18px; bottom:calc(68px + env(safe-area-inset-bottom)); height:3px; border-radius:2px; background:rgba(255,255,255,.35); z-index:4; } .rl-prog i{ display:block; height:100%; width:0; background:#fff; }
+  .rl-bar{ position:absolute; left:18px; right:18px; bottom:calc(16px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:24px; z-index:4; text-shadow:0 1px 4px rgba(0,0,0,.7); }
+  .rl-act{ display:flex; align-items:center; gap:8px; font-size:17px; font-weight:600; } .rl-act svg{ width:30px; height:30px; } .rl-eye{ margin-left:auto; }
+  .rl-like.on svg path{ fill:#ff2d55; stroke:#ff2d55; }
+  .rl-comp-body{ position:absolute; inset:0; } .rl-comp-bar{ position:absolute; left:0; right:0; bottom:0; display:flex; gap:10px; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); background:rgba(0,0,0,.45); z-index:5; }
+  .rl-comp-bar input{ flex:1; min-width:0; border:none; outline:none; border-radius:22px; padding:12px 16px; font-size:15px; background:#2a3942; color:#fff; }
+  .rl-comp-bar button{ border:none; border-radius:22px; padding:0 18px; font-size:15px; font-weight:600; background:#1FA350; color:#fff; }
+  .rl-cmbg{ position:absolute; inset:0; z-index:8; background:rgba(0,0,0,.45); display:flex; flex-direction:column; justify-content:flex-end; }
+  .rl-cmbox{ height:64%; background:#fff; color:#111; border-radius:18px 18px 0 0; display:flex; flex-direction:column; }
+  .rl-cmhead{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; font-size:16px; border-bottom:1px solid #eee; } .rl-cmhead i{ font-style:normal; font-size:20px; }
+  .rl-cmlist{ flex:1; overflow-y:auto; padding:6px 18px; } .rl-cmrow{ padding:8px 0; font-size:14px; line-height:1.4; } .rl-cmrow b{ display:block; font-size:13px; color:#1FA350; }
+  .rl-cmin{ display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid #eee; }
+  .rl-cmin input{ flex:1; min-width:0; border:none; outline:none; background:#f0f2f5; border-radius:20px; padding:11px 14px; font-size:15px; } .rl-cmin button{ width:44px; border:none; border-radius:50%; background:#1FA350; color:#fff; font-size:18px; }
+
+  .rl-txt{ width:100%; height:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; padding:90px 28px; font-size:28px; line-height:1.3; white-space:pre-wrap; word-break:break-word; }
 </style>
 </head>
 <body>
@@ -5091,6 +5123,171 @@ function stCloseViewer(){
   const stSetTheme = c => { const m = document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', c); };
   document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', ()=> stSetTheme(b.getAttribute('data-nav') === 'status' ? '#0B7A3D' : '#0B7A3D')));
   stRenderList();
+})();
+
+/* ================= REELS (umumiy lenta, 48 soat) ================= */
+const RL_TTL = 48 * 3600 * 1000, RL_MAX_VIDEO = 8 * 1024 * 1024, RL_CHUNK = 800000;
+let rlItems = [], rlObs = null, rlCur = -1, rlPicked = null, rlPosting = false, rlCmIdx = -1;
+let rlViewed = {}; try{ rlViewed = JSON.parse(localStorage.getItem('mchat_rl_viewed') || '{}') || {}; }catch(e){ rlViewed = {}; }
+const RL_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-9.6-9.4C.9 8 3 4.5 6.4 4.5c2 0 3.5 1.1 4.3 2.4h2.6c.8-1.3 2.3-2.4 4.3-2.4C21 4.5 23.1 8 21.6 11.6 19.5 16.4 12 21 12 21z"/></svg>';
+const RL_CMT = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.5-4.7A8 8 0 1 1 21 12z"/></svg>';
+const RL_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+function rlNum(n){ return Number(n || 0).toLocaleString('ru-RU'); }
+function rlNum(n){ return Number(n || 0).toLocaleString('ru-RU'); }
+/* ---- Interfeys: faqat lenta ---- */
+function rlEnsureUi(){
+  if(document.getElementById('rl-viewer')) return;
+  const host = stHost(), d = document.createElement('div');
+  d.id = 'rl-viewer'; d.className = 'rl-overlay'; d.style.display = 'none';
+  d.innerHTML = '<div class="rl-feed" id="rl-feed"></div><div class="rl-x" id="rl-close">✕</div>' +
+    '<div class="rl-cmbg" id="rl-cm" style="display:none"><div class="rl-cmbox"><div class="rl-cmhead"><b>Комментарии</b><i id="rl-cm-x">✕</i></div><div class="rl-cmlist" id="rl-cm-list"></div><div class="rl-cmin"><input id="rl-cm-inp" maxlength="300" placeholder="Комментарий..."><button id="rl-cm-send">➤</button></div></div></div>';
+  host.appendChild(d);
+  document.getElementById('rl-close').onclick = rlClose;
+  document.getElementById('rl-cm-x').onclick = ()=>{ document.getElementById('rl-cm').style.display = 'none'; };
+  document.getElementById('rl-cm').addEventListener('click', e => { if(e.target.id === 'rl-cm') e.target.style.display = 'none'; });
+  document.getElementById('rl-cm-send').onclick = rlSendComment;
+}
+
+/* ---- Lenta ---- */
+async function rlOpenFeed(){
+  rlEnsureUi(); const db = getDb();
+  if(!db || !myUid()){ showToast('Войдите, чтобы смотреть Reels'); return; }
+  rlCur = -1; document.getElementById('rl-viewer').style.display = '';
+  const feed = document.getElementById('rl-feed'); feed.innerHTML = '<div class="rl-empty">Загрузка...</div>';
+  try{
+    const snap = await db.collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc').limit(30).get();
+    rlItems = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+  }catch(e){ rlItems = []; showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось загрузить Reels'); }
+  rlRender();
+}
+function rlClose(){
+  document.querySelectorAll('#rl-feed video').forEach(v => v.pause());
+  if(rlObs){ rlObs.disconnect(); rlObs = null; }
+  document.getElementById('rl-viewer').style.display = 'none'; document.getElementById('rl-cm').style.display = 'none';
+}
+function rlRender(){
+  const feed = document.getElementById('rl-feed'), me = myUid();
+  if(rlObs){ rlObs.disconnect(); rlObs = null; }
+  if(!rlItems.length){ feed.innerHTML = '<div class="rl-empty">Пока нет Reels.<br>Нажмите 📷 и выберите «История общий reels»</div>'; return; }
+  feed.innerHTML = rlItems.map((r, i) =>
+    '<section class="rl-item" data-i="' + i + '"><div class="rl-media" id="rlm-' + i + '"><div class="rl-load">Загрузка...</div></div>' +
+    '<div class="rl-top"><img class="rl-av" src="' + escHtml(safePhoto(r.photo)) + '"><span class="rl-name">' + escHtml(r.name || 'Пользователь') + '</span></div>' +
+    (r.caption && r.type !== 'text' ? '<div class="rl-cap">' + escHtml(r.caption) + '</div>' : '') +
+    (r.type === 'video' ? '<div class="rl-prog" id="rlprog-' + i + '"><i></i></div>' : '') +
+    '<div class="rl-bar"><div class="rl-act rl-like" data-i="' + i + '">' + RL_HEART + '<b>' + rlNum(r.likeCount) + '</b></div>' +
+    '<div class="rl-act rl-cm" data-i="' + i + '">' + RL_CMT + '<b>' + rlNum(r.commentCount) + '</b></div>' +
+    (r.uid === me ? '<div class="rl-act rl-del" data-i="' + i + '">🗑</div>' : '') +
+    '<div class="rl-act rl-eye">' + RL_EYE + '<b>' + rlNum(r.viewCount) + '</b></div></div></section>').join('');
+  feed.querySelectorAll('.rl-like').forEach(el => el.addEventListener('click', ()=> rlToggleLike(Number(el.dataset.i))));
+  feed.querySelectorAll('.rl-cm').forEach(el => el.addEventListener('click', ()=> rlOpenComments(Number(el.dataset.i))));
+  feed.querySelectorAll('.rl-del').forEach(el => el.addEventListener('click', ()=> rlDelete(Number(el.dataset.i), el)));
+  feed.scrollTop = 0;
+  if(typeof IntersectionObserver === 'function'){
+    rlObs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && e.intersectionRatio >= .65) rlActivate(Number(e.target.dataset.i)); }), { root: feed, threshold: [.65] });
+    feed.querySelectorAll('.rl-item').forEach(el => rlObs.observe(el));
+  }else rlActivate(0);
+}
+function rlPlay(v){ v.muted = false; v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); }); }
+async function rlActivate(i){
+  if(i === rlCur) return; rlCur = i;
+  document.querySelectorAll('#rl-feed video').forEach(v => { if(Number(v.dataset.i) !== i) v.pause(); });
+  await rlLoad(i); if(rlCur !== i) return;
+  const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = 0; rlPlay(v); }
+  rlView(i); rlLikeState(i);
+  if(i + 1 < rlItems.length) rlLoad(i + 1);
+}
+async function rlLoad(i){
+  const r = rlItems[i], box = document.getElementById('rlm-' + i); if(!r || !box || box.dataset.ok) return;
+  box.dataset.ok = '1';
+  try{
+    if(r.type === 'image'){ box.innerHTML = '<img class="rl-img">'; box.firstChild.src = /^data:image\//.test(r.data || '') ? r.data : ''; return; }
+    if(r.type === 'text'){ box.innerHTML = '<div class="rl-txt"></div>'; const t = box.firstChild; t.textContent = r.caption || ''; t.style.background = /^#[0-9A-Fa-f]{6}$/.test(r.bg || '') ? r.bg : '#075E54'; return; }
+    const url = await stVideoUrl(r);
+    box.innerHTML = '<video class="rl-vid" playsinline loop></video>'; const v = box.firstChild; v.dataset.i = i; v.src = url;
+    v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
+    v.addEventListener('click', ()=>{ if(v.muted){ v.muted = false; return; } v.paused ? v.play().catch(()=>{}) : v.pause(); });
+    if(rlCur === i) rlPlay(v);
+  }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load">Не удалось загрузить</div>'; }
+}
+
+/* ---- Layk, ko'rishlar, izohlar ---- */
+function rlPaint(i){
+  const r = rlItems[i], L = document.querySelector('.rl-like[data-i="' + i + '"]'), C = document.querySelector('.rl-cm[data-i="' + i + '"]'), E = document.querySelector('.rl-item[data-i="' + i + '"] .rl-eye b');
+  if(L){ L.classList.toggle('on', !!r.liked); L.querySelector('b').textContent = rlNum(r.likeCount); }
+  if(C) C.querySelector('b').textContent = rlNum(r.commentCount);
+  if(E) E.textContent = rlNum(r.viewCount);
+}
+async function rlLikeState(i){
+  const r = rlItems[i]; if(r.liked === undefined){ try{ r.liked = (await getDb().collection('reels').doc(r.id).collection('likes').doc(myUid()).get()).exists; }catch(e){ r.liked = false; } }
+  rlPaint(i);
+}
+async function rlToggleLike(i){
+  const r = rlItems[i], db = getDb(), uid = myUid(); if(!db || !uid) return;
+  const was = !!r.liked, ref = db.collection('reels').doc(r.id), lref = ref.collection('likes').doc(uid);
+  r.liked = !was; r.likeCount = Math.max(0, (r.likeCount || 0) + (was ? -1 : 1)); rlPaint(i);
+  try{ const b = db.batch(); if(was) b.delete(lref); else b.set(lref, { t: Date.now() }); b.update(ref, { likeCount: firebase.firestore.FieldValue.increment(was ? -1 : 1) }); await b.commit(); }
+  catch(e){ r.liked = was; r.likeCount = Math.max(0, r.likeCount + (was ? 1 : -1)); rlPaint(i); showToast('Не удалось поставить лайк'); }
+}
+function rlView(i){
+  const r = rlItems[i]; if(!r || rlViewed[r.id]) return;
+  rlViewed[r.id] = 1; try{ localStorage.setItem('mchat_rl_viewed', JSON.stringify(rlViewed)); }catch(e){}
+  r.viewCount = (r.viewCount || 0) + 1; rlPaint(i);
+  try{ getDb().collection('reels').doc(r.id).update({ viewCount: firebase.firestore.FieldValue.increment(1) }).catch(()=>{}); }catch(e){}
+}
+function rlCmRow(c){ return '<div class="rl-cmrow"><b>' + escHtml(c.name || 'Пользователь') + '</b><span>' + escHtml(c.text || '') + '</span></div>'; }
+async function rlOpenComments(i){
+  rlCmIdx = i; const r = rlItems[i], list = document.getElementById('rl-cm-list');
+  document.getElementById('rl-cm').style.display = ''; list.innerHTML = '<div class="rl-load" style="position:static;padding:20px">Загрузка...</div>';
+  try{
+    const s = await getDb().collection('reels').doc(r.id).collection('comments').orderBy('createdAt', 'desc').limit(50).get();
+    list.innerHTML = s.empty ? '<div class="rl-load" style="position:static;padding:20px">Комментариев пока нет</div>' : s.docs.map(d => rlCmRow(d.data())).join('');
+  }catch(e){ list.innerHTML = '<div class="rl-load" style="position:static;padding:20px">Не удалось загрузить</div>'; }
+}
+async function rlSendComment(){
+  const inp = document.getElementById('rl-cm-inp'), t = inp.value.trim(), i = rlCmIdx, db = getDb(), uid = myUid();
+  if(!t || i < 0 || !db || !uid) return;
+  const r = rlItems[i], c = { uid: uid, name: (localStorage.getItem('mchat_name') || 'Пользователь').slice(0, 60), text: t.slice(0, 300), createdAt: Date.now() };
+  inp.value = '';
+  try{
+    const ref = db.collection('reels').doc(r.id), b = db.batch();
+    b.set(ref.collection('comments').doc(), c); b.update(ref, { commentCount: firebase.firestore.FieldValue.increment(1) }); await b.commit();
+    r.commentCount = (r.commentCount || 0) + 1; rlPaint(i);
+    const list = document.getElementById('rl-cm-list'); if(list.querySelector('.rl-cmrow')) list.insertAdjacentHTML('afterbegin', rlCmRow(c)); else list.innerHTML = rlCmRow(c);
+  }catch(e){ showToast('Не удалось отправить'); }
+}
+let rlDelArm = null;
+async function rlDelete(i, el){
+  const r = rlItems[i], db = getDb(); if(!r || !db || r.uid !== myUid()) return;
+  if(rlDelArm !== r.id){ rlDelArm = r.id; el.textContent = 'Удалить?'; setTimeout(()=>{ if(rlDelArm === r.id){ rlDelArm = null; el.textContent = '🗑'; } }, 3000); return; }
+  rlDelArm = null;
+  try{
+    const b = db.batch(); b.delete(db.collection('reels').doc(r.id)); if(r.type === 'video' && r.mid) for(let k = 0; k < (r.total || 0); k++) b.delete(db.collection('stmedia').doc(r.mid + '-' + k));
+    await b.commit(); showToast('Удалено'); rlItems.splice(i, 1); rlCur = -1; rlRender();
+  }catch(e){ showToast('Не удалось удалить'); }
+}
+
+
+/* ---- "История общий reels" -> umumiy Reels lentasiga ---- */
+async function rlPublishItem(item){
+  const db = getDb(), uid = myUid();
+  if(!db || !uid){ showToast('Войдите, чтобы опубликовать'); return false; }
+  const ph = stMyPhoto(), now = Date.now();
+  const d = { uid: uid, name: (localStorage.getItem('mchat_name') || 'Пользователь').slice(0, 60), photo: ph.length <= 30000 ? ph : '', type: item.type,
+    caption: (item.text || '').slice(0, 200), likeCount: 0, commentCount: 0, viewCount: 0, createdAt: now, expireAt: firebase.firestore.Timestamp.fromMillis(now + RL_TTL) };
+  if(item.type === 'image'){ d.mime = 'image/jpeg'; d.total = 0; d.data = item.img; }
+  else if(item.type === 'video'){ d.mime = item.mime || 'video/webm'; d.total = item.total || 0; d.mid = item.mid; d.dur = item.dur || 10; }
+  else{ d.mime = 'text/plain'; d.total = 0; d.bg = item.bg || '#075E54'; }
+  try{ await db.collection('reels').doc().set(d); showToast('Опубликовано в Reels'); return true; }
+  catch(e){ showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось опубликовать'); return false; }
+}
+(function rlHook(){
+  const orig = stPost;
+  stPost = async function(item){ return (item && item.reel) ? rlPublishItem(item) : orig(item); };
+})();
+(function rlWire(){
+  const o = document.getElementById('st-all-card'); if(!o) return;
+  const n = o.cloneNode(true); o.parentNode.replaceChild(n, o);
+  n.addEventListener('click', rlOpenFeed);
 })();
 
 if(firebase.auth().currentUser) startRealtime();
