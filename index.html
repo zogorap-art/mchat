@@ -5149,15 +5149,37 @@ function rlEnsureUi(){
 }
 
 /* ---- Lenta ---- */
-async function rlOpenFeed(){
-  rlEnsureUi(); const db = getDb();
-  if(!db || !myUid()){ showToast('Войдите, чтобы смотреть Reels'); return; }
-  rlCur = -1; document.getElementById('rl-viewer').style.display = '';
-  const feed = document.getElementById('rl-feed'); feed.innerHTML = '<div class="rl-empty">Загрузка...</div>';
+const RL_PAGE = 20;
+let rlLastDoc = null, rlHasMore = true, rlFetching = false;
+async function rlFetchPage(){
+  if(rlFetching || !rlHasMore) return -1;
+  rlFetching = true;
   try{
-    const snap = await db.collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc').limit(30).get();
-    rlItems = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
-  }catch(e){ rlItems = []; showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось загрузить Reels'); }
+    let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
+    if(rlLastDoc) q = q.startAfter(rlLastDoc);
+    const snap = await q.limit(RL_PAGE).get();
+    if(snap.docs.length) rlLastDoc = snap.docs[snap.docs.length - 1];
+    if(snap.docs.length < RL_PAGE) rlHasMore = false;
+    const start = rlItems.length;
+    rlItems = rlItems.concat(snap.docs.map(d => Object.assign({ id: d.id }, d.data())));
+    rlFetching = false; return start;
+  }catch(e){
+    rlFetching = false; rlHasMore = false;
+    showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось загрузить Reels');
+    return -1;
+  }
+}
+async function rlMore(){
+  const start = await rlFetchPage();
+  if(start >= 0 && start < rlItems.length) rlAppendRange(start);
+}
+async function rlOpenFeed(){
+  rlEnsureUi();
+  if(!getDb() || !myUid()){ showToast('Войдите, чтобы смотреть Reels'); return; }
+  rlCur = -1; rlItems = []; rlLastDoc = null; rlHasMore = true; rlFetching = false;
+  document.getElementById('rl-viewer').style.display = '';
+  document.getElementById('rl-feed').innerHTML = '<div class="rl-empty">Загрузка...</div>';
+  await rlFetchPage();
   rlRender();
 }
 function rlClose(){
@@ -5165,27 +5187,35 @@ function rlClose(){
   if(rlObs){ rlObs.disconnect(); rlObs = null; }
   document.getElementById('rl-viewer').style.display = 'none'; document.getElementById('rl-cm').style.display = 'none';
 }
-function rlRender(){
-  const feed = document.getElementById('rl-feed'), me = myUid();
-  if(rlObs){ rlObs.disconnect(); rlObs = null; }
-  if(!rlItems.length){ feed.innerHTML = '<div class="rl-empty">Пока нет Reels.<br>Нажмите 📷 и выберите «История общий reels»</div>'; return; }
-  feed.innerHTML = rlItems.map((r, i) =>
-    '<section class="rl-item" data-i="' + i + '"><div class="rl-media" id="rlm-' + i + '"><div class="rl-load">Загрузка...</div></div>' +
+function rlItemHtml(r, i, me){
+  return '<section class="rl-item" data-i="' + i + '"><div class="rl-media" id="rlm-' + i + '"><div class="rl-load">Загрузка...</div></div>' +
     '<div class="rl-top"><img class="rl-av" src="' + escHtml(safePhoto(r.photo)) + '"><span class="rl-name">' + escHtml(r.name || 'Пользователь') + '</span></div>' +
     (r.caption && r.type !== 'text' ? '<div class="rl-cap">' + escHtml(r.caption) + '</div>' : '') +
     (r.type === 'video' ? '<div class="rl-prog" id="rlprog-' + i + '"><i></i></div>' : '') +
     '<div class="rl-bar"><div class="rl-act rl-like" data-i="' + i + '">' + RL_HEART + '<b>' + rlNum(r.likeCount) + '</b></div>' +
     '<div class="rl-act rl-cm" data-i="' + i + '">' + RL_CMT + '<b>' + rlNum(r.commentCount) + '</b></div>' +
     (r.uid === me ? '<div class="rl-act rl-del" data-i="' + i + '">🗑</div>' : '') +
-    '<div class="rl-act rl-eye">' + RL_EYE + '<b>' + rlNum(r.viewCount) + '</b></div></div></section>').join('');
-  feed.querySelectorAll('.rl-like').forEach(el => el.addEventListener('click', ()=> rlToggleLike(Number(el.dataset.i))));
-  feed.querySelectorAll('.rl-cm').forEach(el => el.addEventListener('click', ()=> rlOpenComments(Number(el.dataset.i))));
-  feed.querySelectorAll('.rl-del').forEach(el => el.addEventListener('click', ()=> rlDelete(Number(el.dataset.i), el)));
-  feed.scrollTop = 0;
-  if(typeof IntersectionObserver === 'function'){
+    '<div class="rl-act rl-eye">' + RL_EYE + '<b>' + rlNum(r.viewCount) + '</b></div></div></section>';
+}
+function rlAppendRange(from){
+  const feed = document.getElementById('rl-feed'), me = myUid();
+  feed.insertAdjacentHTML('beforeend', rlItems.slice(from).map((r, k) => rlItemHtml(r, from + k, me)).join(''));
+  for(let i = from; i < rlItems.length; i++){
+    const el = feed.querySelector('.rl-item[data-i="' + i + '"]'); if(!el) continue;
+    const L = el.querySelector('.rl-like'), C = el.querySelector('.rl-cm'), D = el.querySelector('.rl-del');
+    L.addEventListener('click', ()=> rlToggleLike(i)); C.addEventListener('click', ()=> rlOpenComments(i)); if(D) D.addEventListener('click', ()=> rlDelete(i, D));
+    if(rlObs) rlObs.observe(el);
+  }
+}
+function rlRender(){
+  const feed = document.getElementById('rl-feed');
+  if(rlObs){ rlObs.disconnect(); rlObs = null; }
+  if(!rlItems.length){ feed.innerHTML = '<div class="rl-empty">Пока нет Reels.<br>Нажмите 📷 и выберите «История общий reels»</div>'; return; }
+  feed.innerHTML = '';
+  if(typeof IntersectionObserver === 'function')
     rlObs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting && e.intersectionRatio >= .65) rlActivate(Number(e.target.dataset.i)); }), { root: feed, threshold: [.65] });
-    feed.querySelectorAll('.rl-item').forEach(el => rlObs.observe(el));
-  }else rlActivate(0);
+  rlAppendRange(0); feed.scrollTop = 0;
+  if(!rlObs) rlActivate(0);
 }
 function rlPlay(v){ v.muted = false; v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); }); }
 async function rlActivate(i){
@@ -5195,6 +5225,7 @@ async function rlActivate(i){
   const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = 0; rlPlay(v); }
   rlView(i); rlLikeState(i);
   if(i + 1 < rlItems.length) rlLoad(i + 1);
+  if(rlHasMore && i >= rlItems.length - 3) rlMore();
 }
 async function rlLoad(i){
   const r = rlItems[i], box = document.getElementById('rlm-' + i); if(!r || !box || box.dataset.ok) return;
