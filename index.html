@@ -5379,5 +5379,51 @@ document.addEventListener('dragstart',function(e){
   if(e.target&&e.target.tagName==='IMG')e.preventDefault();
 },{capture:true});
 </script>
+<script id="back-nav-js">
+/* Android "orqaga" tugmasi: ilovadan chiqib ketmasdan bitta qadam orqaga qaytadi */
+(function(){
+  var lastBack = 0;
+  var BACK_BTN = {
+    'screen-chat-detail':'back-btn','screen-profile-edit':'profile-edit-back',
+    'screen-settings-detail':'settings-detail-back','screen-wallpaper':'wallpaper-back',
+    'screen-fontsize':'fontsize-back','screen-new-chat':'newchat-back','screen-add-contact':'addcontact-back'
+  };
+  var TABS = ['screen-status','screen-calls','screen-settings'];
+  function shown(id){
+    var e = document.getElementById(id);
+    return !!e && getComputedStyle(e).display !== 'none';
+  }
+  function pushSentinel(){ try{ history.pushState({mchatNav:1}, '', location.href); }catch(e){} }
+  function currentScreen(){
+    var ids = Object.keys(BACK_BTN).concat(TABS);
+    for(var i=0;i<ids.length;i++){
+      var el = document.getElementById(ids[i]);
+      if(el && !el.classList.contains('hidden-right')) return ids[i];
+    }
+    return 'screen-chats';
+  }
+  function handleBack(){
+    if(shown('call-overlay')) return true;
+    var av = document.getElementById('av-viewer');
+    if(av && getComputedStyle(av).display !== 'none'){ av.style.display = 'none'; return true; }
+    if(shown('phone-prompt')){ var l = document.getElementById('pp-later'); if(l){ l.click(); return true; } }
+    if(shown('account-modal-overlay')){ var c = document.getElementById('modal-cancel'); if(c){ c.click(); return true; } }
+    var cur = currentScreen();
+    if(BACK_BTN[cur]){ var b = document.getElementById(BACK_BTN[cur]); if(b){ b.click(); return true; } }
+    if(TABS.indexOf(cur) !== -1 && typeof goTo === 'function'){ goTo('screen-chats'); return true; }
+    return false;
+  }
+  try{ history.replaceState({mchatRoot:1}, '', location.href); }catch(e){}
+  pushSentinel();
+  window.addEventListener('popstate', function(){
+    if(handleBack()){ pushSentinel(); return; }
+    var now = Date.now();
+    if(now - lastBack < 2000){ history.back(); return; }
+    lastBack = now;
+    if(typeof showToast === 'function') showToast('Chiqish uchun yana bir marta bosing');
+    pushSentinel();
+  });
+})();
+</script>
 </body>
 </html>
