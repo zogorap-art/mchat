@@ -5676,6 +5676,77 @@ async function rlPublishItem(item){
   n.addEventListener('click', rlOpenFeed);
 })();
 
+/* ================= Android "Orqaga" tugmasi: ilovadan chiqmasdan bir qadam orqaga ================= */
+(function mchatBackNav(){
+  const vis = el => !!el && el.style.display !== 'none' && getComputedStyle(el).display !== 'none';
+  const $ = id => document.getElementById(id);
+  const BACKS = { 'screen-chat-detail': 'back-btn', 'screen-profile-edit': 'profile-edit-back', 'screen-settings-detail': 'settings-detail-back',
+    'screen-wallpaper': 'wallpaper-back', 'screen-fontsize': 'fontsize-back', 'screen-new-chat': 'newchat-back', 'screen-add-contact': 'addcontact-back' };
+  function backOnce(){
+    // Reels
+    if(vis($('rl-viewer'))){
+      const sh = $('rl-share'), mn = $('rl-menu'), cm = $('rl-cm');
+      if(vis(sh)){ sh.style.display = 'none'; return true; }
+      if(vis(mn)){ mn.style.display = 'none'; return true; }
+      if(vis(cm)){ cm.style.display = 'none'; return true; }
+      rlClose(); return true;
+    }
+    // Hikoya ko'ruvchisi
+    if(vis($('st-viewer'))){
+      const sh = $('st-share'), ms = $('st-mstack');
+      if(vis(sh)){ stShareClose(); return true; }
+      if(ms && ms.style.display === 'flex'){ stMenuClose(); return true; }
+      stCloseViewer(); return true;
+    }
+    const cp = $('st-composer'); if(vis(cp)){ cp.style.display = 'none'; return true; }
+    const sheet = $('st-sheet'); if(vis(sheet)){ sheet.style.display = 'none'; return true; }
+    const pn = $('st-panel'); if(pn && pn.style.display === 'block'){ stClosePanel(); return true; }
+    const mv = $('media-viewer'); if(vis(mv)){ mv.style.display = 'none'; return true; }
+    const av = $('av-viewer'); if(vis(av)){ av.style.display = 'none'; return true; }
+    const am = $('account-modal-overlay'); if(vis(am)){ const c = $('modal-cancel'); if(c) c.click(); else am.style.display = 'none'; return true; }
+    const pp = $('phone-prompt'); if(vis(pp)){ pp.style.display = 'none'; return true; }
+    const co = $('call-overlay'); if(vis(co)) return true;      // qo'ng'iroq paytida ilovadan chiqib ketmaydi
+    const dd = $('chat-menu-dropdown'); if(vis(dd)){ dd.style.display = 'none'; return true; }
+    // Ekranlar: ichki ekran -> o'zining "orqaga" tugmasi
+    for(const id in BACKS){
+      const sc = $(id);
+      if(sc && !sc.classList.contains('hidden-right')){ const b = $(BACKS[id]); if(b){ b.click(); return true; } }
+    }
+    // Pastki menyu bo'limlari (Historiya, Qo'ng'iroqlar, Sozlamalar) -> Chatlar
+    for(const id of ['screen-status', 'screen-calls', 'screen-settings']){
+      const sc = $(id);
+      if(sc && !sc.classList.contains('hidden-right')){
+        const b = sc.querySelector('[data-nav="chats"]');
+        if(b) b.click(); else goTo('screen-chats');
+        return true;
+      }
+    }
+    return false;   // asosiy chatlar ro'yxati
+  }
+  function pushSentinel(){ try{ history.pushState({ mchat: 1 }, '', location.href); }catch(e){} }
+  let started = false, pending = false, tm = 0;
+  function start(){ if(started) return; started = true; pushSentinel(); }
+  // Chrome faqat foydalanuvchi bosgandan keyin qo'shilgan tarix yozuvini hisobga oladi
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, start, { once: true, passive: true, capture: true }));
+  function rearm(){
+    if(!pending) return; pending = false; clearTimeout(tm);
+    window.removeEventListener('pointerdown', rearm, true);
+    pushSentinel();
+  }
+  window.addEventListener('popstate', ()=>{
+    if(!started) return;
+    let handled = false;
+    try{ handled = backOnce(); }catch(e){ handled = false; }
+    if(handled){ pushSentinel(); return; }
+    // Asosiy ro'yxatda: ikkinchi marta bosilsa ilova yopiladi
+    const ru = /[А-Яа-я]/.test((document.querySelector('[data-nav="chats"]') || {}).textContent || '');
+    showToast(ru ? 'Нажмите ещё раз для выхода' : 'Chiqish uchun yana bir marta bosing');
+    pending = true;
+    tm = setTimeout(rearm, 2200);
+    window.addEventListener('pointerdown', rearm, true);
+  });
+})();
+
 if(firebase.auth().currentUser) startRealtime();
 
 </script>
