@@ -970,6 +970,10 @@ if ('serviceWorker' in navigator) {
   .st-groupic::after{ inset:3px !important; }
   .st-cring, .st-cring.off, .st-cring.off.new, .st-cring.off.seen, .st-cring.seen{ width:64px !important; height:64px !important; min-width:64px !important; max-width:64px !important; box-sizing:border-box !important; padding:3px !important; margin:0 auto !important; }
   .st-cring img, .st-cring.off img, .st-cring.off.new img{ display:block !important; width:100% !important; height:100% !important; border:0 !important; border-radius:50% !important; object-fit:cover !important; }
+  /* Reels doirasi: birinchi avatardagi bilan bir xil pushti-sariq halqa */
+  .st-groupic.new{ background:var(--st-grad) !important; }
+  .st-groupic.new::before{ display:none !important; }
+  .st-groupic.new::after{ inset:3px !important; }
 
   .profile-edit-avatar-wrap img, #settings-avatar-img, #av-viewer-ph{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; }
   #av-viewer{ position:absolute; inset:0; z-index:300; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; }
@@ -4644,7 +4648,7 @@ function stRenderList(){
   });
   stList = [stOfficial].concat(fr);
   const gi = document.querySelector('.st-groupic');
-  if(gi){ gi.classList.toggle('new', rlHasNew()); gi.classList.remove('seen'); }
+  if(gi){ gi.classList.toggle('new', rlRingNew()); gi.classList.remove('seen'); }
   box.innerHTML = stList.map((g, i) => {
     const off = g.uid === 'mchat', unseen = stIsUnseen(g);
     return '<div class="st-circ" data-i="' + i + '"><div class="st-cring' + (off ? ' off' : '') + (off && unseen ? ' new' : '') + (unseen ? '' : ' seen') + '"><img src="' + escHtml(off ? ST_OFF_AV : safePhoto(g.photo)) + '"></div>' +
@@ -5302,9 +5306,20 @@ async function rlDelete(i, el){
 /* ---- Reels: yangisi bormi (halqa) ---- */
 let rlSeenTs = Number(localStorage.getItem('mchat_rl_seen') || 0), rlNewestTs = 0, rlCheckedAt = 0;
 function rlHasNew(){ try{ return rlNewestTs > rlSeenTs; }catch(e){ return false; } }
+/* Halqa: o'zimniki, do'stlarniki va Reels - hammasi hisobga olinadi; "Все Reels" ochilganda o'chadi */
+let rlAnyTs = 0, rlAllSeen = Number(localStorage.getItem('mchat_all_seen') || 0);
+function rlNewestAll(){
+  let m = 0;
+  try{ m = Math.max(rlNewestTs || 0, rlAnyTs || 0); }catch(e){}
+  try{ if(stMine && stMine.length) m = Math.max(m, stMine[stMine.length - 1].ts || 0); }catch(e){}
+  try{ (stGroups || []).forEach(g => { if(g.latest > m) m = g.latest; }); }catch(e){}
+  return m;
+}
+function rlRingNew(){ try{ return rlNewestAll() > rlAllSeen; }catch(e){ return false; } }
 function rlMarkSeen(){
   let m = 0; rlItems.forEach(r => { if((r.createdAt || 0) > m) m = r.createdAt; });
   if(m > rlSeenTs){ rlSeenTs = m; try{ localStorage.setItem('mchat_rl_seen', String(m)); }catch(e){} }
+  try{ const na = Math.max(rlNewestAll(), m); if(na > rlAllSeen){ rlAllSeen = na; localStorage.setItem('mchat_all_seen', String(na)); } }catch(e){}
   stRenderList();
 }
 async function rlCheckNew(){
@@ -5312,13 +5327,14 @@ async function rlCheckNew(){
   if(Date.now() - rlCheckedAt < 150000) return; rlCheckedAt = Date.now();
   try{
     const q = db.collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
-    let last = null, newest = 0;
+    let last = null, newest = 0, anyTs = 0;
     for(let n = 0; n < 3; n++){
       const s = await (last ? q.startAfter(last) : q).limit(1).get(); if(!s.docs.length) break;
       last = s.docs[0]; const d = last.data();
+      if(!anyTs) anyTs = d.createdAt || 0;
       if(d.uid !== me){ newest = d.createdAt || 0; break; }
     }
-    rlNewestTs = newest; stRenderList();
+    rlNewestTs = newest; rlAnyTs = anyTs; stRenderList();
   }catch(e){}
 }
 (function rlRefreshHook(){
@@ -5336,7 +5352,7 @@ async function rlPublishItem(item){
   if(item.type === 'image'){ d.mime = 'image/jpeg'; d.total = 0; d.data = item.img; }
   else if(item.type === 'video'){ d.mime = item.mime || 'video/webm'; d.total = item.total || 0; d.mid = item.mid; d.dur = item.dur || 10; }
   else{ d.mime = 'text/plain'; d.total = 0; d.bg = item.bg || '#075E54'; }
-  try{ await db.collection('reels').doc().set(d); showToast('Опубликовано в Reels'); return true; }
+  try{ await db.collection('reels').doc().set(d); rlAnyTs = now; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
   catch(e){ showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось опубликовать'); return false; }
 }
 (function rlHook(){
