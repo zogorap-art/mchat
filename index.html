@@ -1015,6 +1015,9 @@ if ('serviceWorker' in navigator) {
 
   .rl-txt{ width:100%; height:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; padding:90px 28px; font-size:28px; line-height:1.3; white-space:pre-wrap; word-break:break-word; }
 </style>
+<style id="no-img-menu">
+img,video,canvas,svg,picture{-webkit-touch-callout:none;-webkit-user-drag:none;-khtml-user-drag:none;user-select:none;-webkit-user-select:none;}
+</style>
 </head>
 <body>
 <div id="app">
@@ -5365,6 +5368,16 @@ async function rlPublishItem(item){
 
 if(firebase.auth().currentUser) startRealtime();
 
+</script>
+<script id="no-img-menu-js">
+document.addEventListener('contextmenu',function(e){
+  var t=e.target;
+  if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;
+  e.preventDefault();
+},{capture:true});
+document.addEventListener('dragstart',function(e){
+  if(e.target&&e.target.tagName==='IMG')e.preventDefault();
+},{capture:true});
 </script>
 </body>
 </html>
