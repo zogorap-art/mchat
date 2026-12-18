@@ -1023,6 +1023,7 @@ if ('serviceWorker' in navigator) {
   .rl-comp-bar input{ flex:1; min-width:0; border:none; outline:none; border-radius:22px; padding:12px 16px; font-size:15px; background:#2a3942; color:#fff; }
   .rl-comp-bar button{ border:none; border-radius:22px; padding:0 18px; font-size:15px; font-weight:600; background:#1FA350; color:#fff; }
   .rl-cmbg{ position:absolute; inset:0; z-index:8; background:rgba(0,0,0,.45); display:flex; flex-direction:column; justify-content:flex-end; }
+  .rl-cmbg.kb .rl-cmbox{ height:82%; }
   .rl-cmbox{ height:64%; background:#fff; color:#111; border-radius:18px 18px 0 0; display:flex; flex-direction:column; }
   .rl-cmhead{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; font-size:16px; border-bottom:1px solid #eee; } .rl-cmhead i{ font-style:normal; font-size:20px; }
   .rl-cmlist{ flex:1; overflow-y:auto; padding:6px 18px; } .rl-cmrow{ padding:8px 0; font-size:14px; line-height:1.4; } .rl-cmrow b{ display:block; font-size:13px; color:#1FA350; }
@@ -5173,6 +5174,14 @@ function rlAvatar(r, me){
   try{ const k = stKnownPeople()[r.uid]; if(k && k.photo){ const p = safePhoto(k.photo); if(p && p !== LOGO) return p; } }catch(e){}
   return LOGO;
 }
+function rlAgoLabel(r){
+  const ts = Number(r.createdAt) || 0; if(!ts) return '';
+  const m = Math.floor((Date.now() - ts) / 60000);
+  if(m < 1) return 'только что';
+  if(m < 60) return m + ' мин назад';
+  const h = Math.floor(m / 60);
+  return h < 24 ? h + ' ч назад' : 'вчера';
+}
 function rlLeftLabel(r){
   let end = 0;
   try{ if(r.expireAt && r.expireAt.toMillis) end = r.expireAt.toMillis(); }catch(e){}
@@ -5327,7 +5336,7 @@ function rlEnsureUi(){
   const host = stHost(), d = document.createElement('div');
   d.id = 'rl-viewer'; d.className = 'rl-overlay'; d.style.display = 'none';
   d.innerHTML = '<div class="rl-feed" id="rl-feed"></div><div class="rl-x" id="rl-close">✕</div>' +
-    '<div class="rl-cmbg" id="rl-cm" style="display:none"><div class="rl-cmbox"><div class="rl-cmhead"><b>Комментарии</b><i id="rl-cm-x">✕</i></div><div class="rl-cmlist" id="rl-cm-list"></div><div class="rl-cmin"><input id="rl-cm-inp" maxlength="300" placeholder="Комментарий..."><button id="rl-cm-send">➤</button></div></div></div>';
+    '<div class="rl-cmbg" id="rl-cm" style="display:none"><div class="rl-cmbox"><div class="rl-cmhead"><b>Комментарии</b><i id="rl-cm-x">✕</i></div><div class="rl-cmlist" id="rl-cm-list"></div><div class="rl-cmin"><input id="rl-cm-inp" name="rl-cm-text" maxlength="300" placeholder="Комментарий..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button id="rl-cm-send">➤</button></div></div></div>';
   d.insertAdjacentHTML('beforeend',
     '<div class="rl-sheetbg" id="rl-menu"><div class="rl-sheet" id="rl-menu-box"></div></div>' +
     '<div class="rl-sheetbg" id="rl-share"><div class="rl-sheet"><div class="rl-cmhead"><b>Отправить в чаты</b><i id="rl-share-x">✕</i></div><div class="rl-shlist" id="rl-share-list"></div><div class="rl-shsend dis" id="rl-share-send">Отправить</div></div></div>');
@@ -5340,6 +5349,18 @@ function rlEnsureUi(){
   document.getElementById('rl-cm-x').onclick = ()=>{ document.getElementById('rl-cm').style.display = 'none'; };
   document.getElementById('rl-cm').addEventListener('click', e => { if(e.target.id === 'rl-cm') e.target.style.display = 'none'; });
   document.getElementById('rl-cm-send').onclick = rlSendComment;
+  const inp = document.getElementById('rl-cm-inp'), cmbg = document.getElementById('rl-cm');
+  inp.addEventListener('focus', ()=>{ cmbg.classList.add('kb'); rlSyncKb(); setTimeout(rlSyncKb, 250); setTimeout(()=>{ const l = document.getElementById('rl-cm-list'); if(l) l.scrollTop = l.scrollHeight; }, 300); });
+  inp.addEventListener('blur', ()=>{ cmbg.classList.remove('kb'); setTimeout(rlSyncKb, 150); });
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); rlSendComment(); } });
+  if(window.visualViewport && !window.__rlVvBound){ window.__rlVvBound = true; visualViewport.addEventListener('resize', rlSyncKb); visualViewport.addEventListener('scroll', rlSyncKb); }
+}
+/* Klaviatura ochilganda komment paneli (yozish maydoni + yuborish) klaviatura tepasiga ko'tariladi */
+function rlSyncKb(){
+  const bg = document.getElementById('rl-cm'); if(!bg) return;
+  const vv = window.visualViewport; if(!vv){ bg.style.bottom = ''; return; }
+  const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+  bg.style.bottom = kb ? kb + 'px' : '';
 }
 
 /* ---- Lenta ---- */
@@ -5387,7 +5408,7 @@ function rlClose(){
 }
 function rlItemHtml(r, i, me){
   return '<section class="rl-item" data-i="' + i + '"><div class="rl-media" id="rlm-' + i + '"><div class="rl-load">Загрузка...</div></div>' +
-    '<div class="rl-top"><img class="rl-av" src="' + escHtml(rlAvatar(r, me)) + '"><div class="rl-who"><span class="rl-name">' + escHtml(r.name || 'Пользователь') + '</span><span class="rl-sub">' + escHtml(rlLeftLabel(r)) + '</span></div></div>' +
+    '<div class="rl-top"><img class="rl-av" src="' + escHtml(rlAvatar(r, me)) + '"><div class="rl-who"><span class="rl-name">' + escHtml(r.name || 'Пользователь') + '</span><span class="rl-sub">' + escHtml(rlAgoLabel(r)) + '</span></div></div>' +
     (r.caption && r.type !== 'text' ? '<div class="rl-cap">' + escHtml(r.caption) + '</div>' : '') +
     (r.type === 'video' ? '<div class="rl-prog" id="rlprog-' + i + '"><i></i></div>' : '') +
     '<div class="rl-bar"><div class="rl-act rl-like" data-i="' + i + '">' + RL_HEART + '<b>' + rlNum(r.likeCount) + '</b></div>' +
