@@ -4931,17 +4931,25 @@ async function stPostVideo(file, scope){
     await stPost(item);
   }catch(e){ hideVidProg(); showToast(e && e.code ? dbErrorHelp(e.code) : 'Не удалось опубликовать видео'); }
 }
+const stVidPending = new Map();
 async function stVideoUrl(it){
   if(stVidCache.has(it.mid)) return stVidCache.get(it.mid);
+  if(stVidPending.has(it.mid)) return stVidPending.get(it.mid);
+  const p = stVideoUrlLoad(it);
+  stVidPending.set(it.mid, p);
+  try{ return await p; } finally{ stVidPending.delete(it.mid); }
+}
+async function stVideoUrlLoad(it){
   const db = getDb(); if(!db || !MID_OK.test(it.mid || '')) throw new Error('bad');
-  const parts = [];
-  for(let i = 0; i < (it.total || 0); i++){
-    const d = await db.collection('stmedia').doc(it.mid + '-' + i).get();
+  const n = it.total || 0, jobs = [];
+  for(let i = 0; i < n; i++) jobs.push(db.collection('stmedia').doc(it.mid + '-' + i).get());
+  const docs = await Promise.all(jobs);
+  const parts = docs.map(d => {
     if(!d.exists) throw new Error('missing');
     const bin = atob((d.data() || {}).data || ''), u8 = new Uint8Array(bin.length);
     for(let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
-    parts.push(u8);
-  }
+    return u8;
+  });
   const url = URL.createObjectURL(new Blob(parts, { type: it.mime || 'video/webm' }));
   stVidCache.set(it.mid, url);
   return url;
@@ -4979,13 +4987,11 @@ async function stSend(){
 }
 async function stCropCover(dataUrl, w, q){
   const img = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=> res(i); i.onerror = rej; i.src = dataUrl; });
-  const tr = 9 / 19, sr = img.width / img.height;
-  let sw = img.width, sh = img.height, sx = 0, sy = 0;
-  if(sr > tr){ sw = Math.round(img.height * tr); sx = Math.round((img.width - sw) / 2); } else { sh = Math.round(img.width / tr); sy = Math.round((img.height - sh) / 2); }
-  const ow = Math.min(w, sw), oh = Math.round(ow * 19 / 9);
+  // Asl nisbat saqlanadi: har bir telefon ekraniga ko'rish paytida moslanadi
+  const ow = Math.max(2, Math.min(w, img.width)), oh = Math.max(2, Math.round(ow * img.height / img.width));
   const c = document.createElement('canvas'); c.width = ow; c.height = oh;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-  g.drawImage(img, sx, sy, sw, sh, 0, 0, ow, oh);
+  g.drawImage(img, 0, 0, ow, oh);
   return c.toDataURL('image/jpeg', q);
 }
 async function stPrepareImage(file){
@@ -5163,9 +5169,9 @@ const RL_I_SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="#1FA350" stroke-
 const RL_I_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="#E53935" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
 function rlFs(on){
   try{
-    const el = document.documentElement;
-    if(on){ if(!document.fullscreenElement && el.requestFullscreen){ const p = el.requestFullscreen({ navigationUI: 'hide' }); if(p && p.catch) p.catch(()=>{}); } }
-    else if(document.fullscreenElement && document.exitFullscreen){ const p = document.exitFullscreen(); if(p && p.catch) p.catch(()=>{}); }
+    const m = document.querySelector('meta[name="theme-color"]'); if(!m) return;
+    if(window.__rlTheme === undefined) window.__rlTheme = m.getAttribute('content') || '#0B7A3D';
+    m.setAttribute('content', on ? '#000000' : window.__rlTheme);
   }catch(e){}
 }
 function rlAvatar(r, me){
@@ -5364,7 +5370,7 @@ function rlSyncKb(){
 }
 
 /* ---- Lenta ---- */
-const RL_PAGE = 20;
+const RL_PAGE = 8;
 let rlLastDoc = null, rlHasMore = true, rlFetching = false;
 async function rlFetchPage(){
   if(rlFetching || !rlHasMore) return -1;
@@ -5372,9 +5378,10 @@ async function rlFetchPage(){
   try{
     let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
     if(rlLastDoc) q = q.startAfter(rlLastDoc);
-    const snap = await q.limit(RL_PAGE).get();
+    const lim = rlLastDoc ? RL_PAGE : 5;
+    const snap = await q.limit(lim).get();
     if(snap.docs.length) rlLastDoc = snap.docs[snap.docs.length - 1];
-    if(snap.docs.length < RL_PAGE) rlHasMore = false;
+    if(snap.docs.length < lim) rlHasMore = false;
     const start = rlItems.length;
     rlItems = rlItems.concat(snap.docs.map(d => Object.assign({ id: d.id }, d.data())));
     rlFetching = false; return start;
@@ -5436,6 +5443,17 @@ function rlRender(){
   rlAppendRange(0); feed.scrollTop = 0;
   if(!rlObs) rlActivate(0);
 }
+/* Kontent nisbati ekran nisbatiga yaqin bo'lsa to'ldirib ko'rsatiladi (cover), juda farq qilsa butunlay sig'diriladi (contain) */
+function rlFit(el, w, h){
+  if(!el || !w || !h) return;
+  el.dataset.mr = String(w / h);
+  const feed = document.getElementById('rl-feed');
+  const sr = (feed && feed.clientHeight) ? feed.clientWidth / feed.clientHeight : 0.5;
+  const q = (w / h) / sr;
+  el.style.objectFit = (q >= 0.7 && q <= 1.43) ? 'cover' : 'contain';
+}
+function rlRefit(){ document.querySelectorAll('#rl-feed [data-mr]').forEach(el => rlFit(el, Number(el.dataset.mr), 1)); }
+window.addEventListener('resize', ()=>{ try{ rlRefit(); }catch(e){} });
 function rlPlay(v){ v.muted = false; v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); }); }
 async function rlActivate(i){
   if(i === rlCur) return; rlCur = i;
@@ -5444,16 +5462,18 @@ async function rlActivate(i){
   const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = 0; rlPlay(v); }
   rlView(i); rlLikeState(i);
   if(i + 1 < rlItems.length) rlLoad(i + 1);
+  if(i + 2 < rlItems.length) rlLoad(i + 2);
   if(rlHasMore && i >= rlItems.length - 3) rlMore();
 }
 async function rlLoad(i){
   const r = rlItems[i], box = document.getElementById('rlm-' + i); if(!r || !box || box.dataset.ok) return;
   box.dataset.ok = '1';
   try{
-    if(r.type === 'image'){ box.innerHTML = '<img class="rl-img">'; box.firstChild.src = /^data:image\//.test(r.data || '') ? r.data : ''; return; }
+    if(r.type === 'image'){ box.innerHTML = '<img class="rl-img">'; const im = box.firstChild; im.onload = ()=> rlFit(im, im.naturalWidth, im.naturalHeight); im.src = /^data:image\//.test(r.data || '') ? r.data : ''; return; }
     if(r.type === 'text'){ box.innerHTML = '<div class="rl-txt"></div>'; const t = box.firstChild; t.textContent = r.caption || ''; t.style.background = /^#[0-9A-Fa-f]{6}$/.test(r.bg || '') ? r.bg : '#075E54'; return; }
     const url = await stVideoUrl(r);
-    box.innerHTML = '<video class="rl-vid" playsinline loop></video>'; const v = box.firstChild; v.dataset.i = i; v.src = url;
+    box.innerHTML = '<video class="rl-vid" playsinline loop preload="auto"></video>'; const v = box.firstChild; v.dataset.i = i;
+    v.addEventListener('loadedmetadata', ()=> rlFit(v, v.videoWidth, v.videoHeight)); v.src = url;
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
     v.addEventListener('click', ()=>{ if(v.muted){ v.muted = false; return; } v.paused ? v.play().catch(()=>{}) : v.pause(); });
     if(rlCur === i) rlPlay(v);
