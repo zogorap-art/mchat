@@ -1004,6 +1004,16 @@ if ('serviceWorker' in navigator) {
   .rl-act{ display:flex; align-items:center; gap:8px; font-size:17px; font-weight:600; } .rl-act svg{ width:30px; height:30px; } .rl-eye{ margin-left:auto; }
   .rl-like.on svg path{ fill:#ff2d55; stroke:#ff2d55; }
   /* Reels: 3 nuqta tugmasi, qolgan vaqt, menyu va ulashish oynasi */
+  /* Hikoya ko'ruvchisi: 3 nuqta va pastdan yuqoriga chiquvchi tugmalar */
+  .st-dots{ position:absolute; right:14px; bottom:calc(18px + env(safe-area-inset-bottom)); width:48px; height:48px; border-radius:50%; background:rgba(0,0,0,.38); display:flex; align-items:center; justify-content:center; z-index:6; }
+  .st-dots svg{ width:26px; height:26px; }
+  .st-mbg{ position:absolute; inset:0; z-index:5; display:none; }
+  .st-mstack{ position:absolute; right:14px; bottom:calc(78px + env(safe-area-inset-bottom)); z-index:6; display:none; flex-direction:column-reverse; align-items:flex-end; gap:10px; }
+  .st-mbtn{ display:flex; align-items:center; gap:10px; height:46px; padding:0 18px 0 14px; border-radius:23px; background:#fff; color:#111; font-size:15px; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.35); opacity:0; transform:translateY(14px); animation:stPop .22s ease forwards; }
+  .st-mbtn svg{ width:22px; height:22px; flex:none; } .st-mbtn.red{ color:#E53935; }
+  .st-mbtn:nth-child(2){ animation-delay:.05s; } .st-mbtn:nth-child(3){ animation-delay:.1s; }
+  @keyframes stPop{ to{ opacity:1; transform:none; } }
+  .st-cap{ padding-left:72px !important; padding-right:72px !important; }
   .rl-more svg{ width:30px; height:30px; }
   .rl-who{ display:flex; flex-direction:column; justify-content:center; min-width:0; }
   .rl-sub{ font-size:12px; font-weight:500; opacity:.92; margin-top:2px; }
@@ -4802,9 +4812,12 @@ function stEnsureUi(){
   const v = document.createElement('div');
   v.id = 'st-viewer'; v.className = 'st-overlay'; v.style.display = 'none';
   v.innerHTML = '<div class="st-bars" id="st-bars"></div>' +
-    '<div class="st-top st-vtop"><img id="st-v-av" class="st-av"><div class="st-vinfo"><div id="st-v-name"></div><div id="st-v-time"></div><div id="st-v-left"></div></div><div class="st-spacer"></div><div class="st-x" id="st-v-del" style="display:none">🗑</div><div class="st-x" id="st-v-close">✕</div></div>' +
+    '<div class="st-top st-vtop"><img id="st-v-av" class="st-av"><div class="st-vinfo"><div id="st-v-name"></div><div id="st-v-time"></div><div id="st-v-left"></div></div><div class="st-spacer"></div><div class="st-x" id="st-v-close">✕</div></div>' +
     '<div class="st-vbody" id="st-v-body"></div>' +
-    '<div class="st-tap" id="st-touch"></div>';
+    '<div class="st-tap" id="st-touch"></div>' +
+    '<div class="st-mbg" id="st-mbg"></div><div class="st-mstack" id="st-mstack"></div>' +
+    '<div class="st-dots" id="st-dots">' + RL_DOTS + '</div>' +
+    '<div class="rl-sheetbg" id="st-share" style="z-index:12"><div class="rl-sheet"><div class="rl-cmhead"><b>Отправить в чаты</b><i id="st-share-x">✕</i></div><div class="rl-shlist" id="st-share-list"></div><div class="rl-shsend dis" id="st-share-send">Отправить</div></div></div>';
   host.appendChild(v);
   const fi = document.createElement('input');
   fi.type = 'file'; fi.accept = 'image/*'; fi.id = 'st-file'; fi.style.display = 'none';
@@ -4829,17 +4842,11 @@ function stEnsureUi(){
   document.getElementById('st-comp-send').onclick = stSend;
   document.getElementById('st-v-close').onclick = stCloseViewer;
   stWireTouch(document.getElementById('st-touch'));
-  document.getElementById('st-v-del').onclick = async ()=>{
-    const it = stV.items[stV.idx];
-    if(!it) return;
-    stPauseTimer();
-    if(await stDeleteMine(it.id)){
-      stV.items = stV.items.filter(x => x.id !== it.id);
-      if(!stV.items.length){ stCloseViewer(); return; }
-      if(stV.idx >= stV.items.length) stV.idx = stV.items.length - 1;
-      stShow();
-    }else stShow();
-  };
+  document.getElementById('st-dots').onclick = stMenuOpen;
+  document.getElementById('st-mbg').addEventListener('click', ()=> stMenuClose());
+  document.getElementById('st-share-x').onclick = stShareClose;
+  document.getElementById('st-share').addEventListener('click', e => { if(e.target.id === 'st-share') stShareClose(); });
+  document.getElementById('st-share-send').onclick = stShareSend;
 }
 let stBgIdx = 0, stImgData = '', stMode = 'text', stScope = 'all';
 function stOpenSheet(){
@@ -5075,13 +5082,82 @@ function stOpenViewer(group, own, queue){
   stV.idx = (!own && unseenIdx > 0) ? unseenIdx : 0;
   document.getElementById('st-v-av').src = group.uid === 'mchat' ? ST_OFF_AV : (safePhoto(group.photo) || LOGO);
   document.getElementById('st-v-name').textContent = group.name;
-  document.getElementById('st-v-del').style.display = own ? '' : 'none';
   document.getElementById('st-viewer').style.display = '';
   stShow();
 }
+
+/* ---- Hikoya: 3 nuqta menyusi (saqlash, chatlarga yuborish, o'chirish - faqat o'zimniki) ---- */
+async function stDeleteCurrent(){
+  const it = stV.items[stV.idx];
+  if(!it || !stV.own) return;
+  stPauseTimer();
+  if(await stDeleteMine(it.id)){
+    stV.items = stV.items.filter(x => x.id !== it.id);
+    if(!stV.items.length){ stCloseViewer(); return; }
+    if(stV.idx >= stV.items.length) stV.idx = stV.items.length - 1;
+    stShow();
+  }else stShow();
+}
+function stAsReel(it){ return { type: it.type, data: it.img, mid: it.mid, total: it.total, mime: it.mime, caption: it.text || '', bg: it.bg, dur: it.dur }; }
+function stMenuHide(){
+  const st = document.getElementById('st-mstack'), bg = document.getElementById('st-mbg');
+  if(st){ st.style.display = 'none'; st.innerHTML = ''; } if(bg) bg.style.display = 'none';
+}
+function stPlayAgain(){ const v = document.querySelector('#st-v-body video'); if(v && v.paused) v.play().catch(()=>{}); }
+function stMenuClose(resume){
+  const st = document.getElementById('st-mstack'); if(!st) return;
+  const was = st.style.display === 'flex';
+  stMenuHide();
+  if(was && resume !== false){ stResume(); stPlayAgain(); }
+}
+let stMenuArm = false;
+function stMenuOpen(){
+  const it = stV.items[stV.idx]; if(!it) return;
+  const st = document.getElementById('st-mstack'), bg = document.getElementById('st-mbg');
+  if(st.style.display === 'flex'){ stMenuClose(); return; }
+  stMenuArm = false; stFreeze();
+  const v = document.querySelector('#st-v-body video'); if(v) v.pause();
+  st.innerHTML = '<div class="st-mbtn" data-a="save">' + RL_I_SAVE + '<span>Сохранить</span></div>' +
+    '<div class="st-mbtn" data-a="share">' + RL_I_SEND + '<span>В чаты</span></div>' +
+    (stV.own ? '<div class="st-mbtn red" data-a="del">' + RL_I_DEL + '<span>Удалить</span></div>' : '');
+  st.style.display = 'flex'; bg.style.display = 'block';
+  st.querySelectorAll('.st-mbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stMenuAct(b); }));
+}
+function stMenuAct(b){
+  const a = b.dataset.a, it = stV.items[stV.idx]; if(!it) return;
+  if(a === 'del'){
+    if(!stV.own) return;
+    if(!stMenuArm){ stMenuArm = true; b.querySelector('span').textContent = 'Нажмите ещё раз'; return; }
+    stMenuArm = false; stMenuClose(false); stDeleteCurrent(); return;
+  }
+  if(a === 'save'){ stMenuClose(); rlSaveR(stAsReel(it)); return; }
+  if(a === 'share'){ stMenuClose(false); stOpenShare(it); }
+}
+let stShareIt = null, stShareSel = new Set();
+function stShareBtn(){ const b = document.getElementById('st-share-send'); if(b) b.classList.toggle('dis', !stShareSel.size); }
+function stOpenShare(it){
+  const list = chats.filter(c => c.peerUid);
+  if(!list.length){ showToast('Нет чатов'); stResume(); stPlayAgain(); return; }
+  stShareIt = it; stShareSel = new Set(); stShareBtn();
+  const box = document.getElementById('st-share-list');
+  box.innerHTML = list.map(c => '<div class="rl-shrow" data-id="' + escHtml(String(c.id)) + '"><img src="' + escHtml(safePhoto(c.avatar)) + '"><span>' + escHtml(c.name || '') + '</span><div class="rl-shchk">✓</div></div>').join('');
+  box.querySelectorAll('.rl-shrow').forEach(el => el.addEventListener('click', ()=>{
+    const id = el.dataset.id; if(stShareSel.has(id)){ stShareSel.delete(id); el.classList.remove('on'); } else { stShareSel.add(id); el.classList.add('on'); }
+    stShareBtn();
+  }));
+  document.getElementById('st-share').style.display = 'flex';
+}
+function stShareClose(){ document.getElementById('st-share').style.display = 'none'; stResume(); stPlayAgain(); }
+function stShareSend(){
+  if(!stShareSel.size || !stShareIt) return;
+  const targets = chats.filter(c => c.peerUid && stShareSel.has(String(c.id)));
+  const it = stShareIt;
+  document.getElementById('st-share').style.display = 'none'; stResume(); stPlayAgain();
+  rlSendR(stAsReel(it), targets);
+}
 function stPauseTimer(){ if(stTimer){ clearTimeout(stTimer); stTimer = null; } }
 function stShow(){
-  stPauseTimer();
+  stPauseTimer(); try{ stMenuHide(); }catch(e){}
   const it = stV.items[stV.idx];
   if(!it){ stCloseViewer(); return; }
   const dur = it.type === 'image' ? 6000 : 5000;
@@ -5120,7 +5196,7 @@ function stStep(d){
   stV.idx = n; stShow();
 }
 function stCloseViewer(){
-  stPauseTimer();
+  stPauseTimer(); try{ stMenuHide(); const sh = document.getElementById('st-share'); if(sh) sh.style.display = 'none'; }catch(e){}
   const v = document.getElementById('st-viewer');
   if(v) v.style.display = 'none';
   stRenderList();
@@ -5250,8 +5326,8 @@ function rlDownload(blob, name){
   a.href = url; a.download = name; a.style.display = 'none'; document.body.appendChild(a); a.click();
   setTimeout(()=>{ try{ a.remove(); URL.revokeObjectURL(url); }catch(e){} }, 5000);
 }
-async function rlSave(i){
-  const r = rlItems[i]; if(!r) return;
+async function rlSave(i){ const r = rlItems[i]; if(r) return rlSaveR(r); }
+async function rlSaveR(r){
   try{
     showToast('Сохранение...');
     let blob, ext;
@@ -5320,6 +5396,9 @@ async function rlDoShare(){
   const r = rlItems[rlShareIdx]; if(!r) return;
   const targets = chats.filter(c => c.peerUid && rlShareSel.has(String(c.id)));
   document.getElementById('rl-share').style.display = 'none';
+  return rlSendR(r, targets);
+}
+async function rlSendR(r, targets){
   showToast('Отправка...');
   let ok = 0;
   try{
