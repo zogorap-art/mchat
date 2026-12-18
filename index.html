@@ -2767,9 +2767,31 @@ document.getElementById('google-login-btn').addEventListener('click', ()=>{
 // redirect orqali qaytgan bo'lsa, kirishni yakunlaydi
 firebase.auth().getRedirectResult().then((r)=>{ if(r && r.user) onGoogleSignInSuccess(r.user); }).catch(()=>{});
 
-firebase.auth().onAuthStateChanged((user)=>{
+/* Chiqib qayta kirilganda ism va rasm serverdagi profildan tiklanadi (Google nomi bilan almashtirib yuborilmasin) */
+async function restoreProfileFromServer(user){
+  try{
+    const db = getDb(); if(!db) return;
+    const d = await db.collection('users').doc(user.uid).get();
+    if(!d.exists) return;
+    const p = d.data() || {};
+    const n = String(p.name || '').slice(0, 60), ph = String(p.photo || '');
+    const gName = user.displayName || '', gPhoto = user.photoURL || '';
+    const lName = localStorage.getItem('mchat_name') || '', lPhoto = localStorage.getItem('mchat_photo') || '';
+    if(n && n !== lName && (!lName || lName === gName)){
+      localStorage.setItem('mchat_name', n);
+      if(n !== gName) localStorage.setItem('mchat_custom_name', '1');
+    }
+    if(ph && ph !== lPhoto && (!lPhoto || lPhoto === gPhoto)){
+      localStorage.setItem('mchat_photo', ph);
+      localStorage.removeItem('mchat_photo_thumb2');
+      if(ph !== gPhoto) localStorage.setItem('mchat_custom_photo', '1');
+    }
+  }catch(e){}
+}
+firebase.auth().onAuthStateChanged(async (user)=>{
   if(user){
     localStorage.setItem('mchat_email', user.email || '');
+    await restoreProfileFromServer(user);
     if(localStorage.getItem('mchat_custom_name') !== '1'){
       localStorage.setItem('mchat_name', user.displayName || '');
     }
@@ -3021,6 +3043,81 @@ const I18N = {
 };
 function curLang(){ try{ return localStorage.getItem('mchat_lang') || 'uz'; }catch(e){ return 'uz'; } }
 function tr(k){ const l = I18N[curLang()] || I18N.uz; return l[I18N.keys.indexOf(k)]; }
+const TR_RU = {"10 soniya ichida bildirishnoma panelini tekshiring": "Проверьте панель уведомлений в течение 10 секунд", "6 xonali kodni kiriting": "Введите 6-значный код", "@gmail.com bilan tugaydigan manzil kiriting": "Введите адрес, заканчивающийся на @gmail.com", "Akkaunt": "Аккаунт", "Akkauntni tanlang": "Выберите аккаунт", "Android token (FCM)": "Android-токен (FCM)", "Avval Google bilan kiring": "Сначала войдите через Google", "Avval Google bilan kiring va internetga ulaning": "Сначала войдите через Google и подключитесь к интернету", "BUGUN": "СЕГОДНЯ", "Barcha ma'lumotlarni tozalash": "Очистить все данные", "Bekor qilish": "Отмена", "Bildirishnoma ruxsati berilmadi": "Разрешение на уведомления не получено", "Bildirishnomalar": "Уведомления", "Bildirishnomalar yoqildi": "Уведомления включены", "Bildirishnomalarni yoqish": "Включить уведомления", "Bildirishnomani yoqib bo'lmadi:": "Не удалось включить уведомления:", "Boshqa akkaunt qo'shish": "Добавить другой аккаунт", "Brauzer push bildirishnomani qo'llamaydi": "Браузер не поддерживает push-уведомления", "Bu brauzer ovoz yozishni qo'llamaydi": "Этот браузер не поддерживает запись голоса", "Bu brauzer push bildirishnomani qo'llamaydi": "Этот браузер не поддерживает push-уведомления", "Bu brauzer qo'ng'iroqni qo'llamaydi": "Этот браузер не поддерживает звонки", "Bu manzil Firebase'da ruxsat etilmagan (Authorized domains)": "Этот адрес не разрешён в Firebase (Authorized domains)", "Bu sizning raqamingiz.": "Это ваш номер.", "Chiqish": "Выйти", "Davom etib, siz M-CHAT'ning": "Продолжая, вы принимаете", "Davom etish": "Продолжить", "Davom etish uchun kiring": "Войдите, чтобы продолжить", "Do'stlaringiz sizni shu raqam orqali topishi uchun kiriting": "Введите его, чтобы друзья могли найти вас по этому номеру", "Effektlar hali mavjud emas": "Эффектов пока нет", "Faqat rasm yoki video yuborish mumkin": "Можно отправлять только фото или видео", "Faqat shu qurilmaning brauzer xotirasida. Boshqa qurilmaga o'tmaydi.": "Только в памяти браузера этого устройства. На другое устройство не переносится.", "Fayl noto'g'ri formatda": "Неверный формат файла", "Firebase Rules yangilanmagan": "Правила Firebase не обновлены", "Firestore moduli yuklangan": "Модуль Firestore загружен", "Fon chat": "Фон чата", "Foydalanish shartlari va Maxfiylik siyosatiga rozilik bildirasiz": "Условия использования и Политику конфиденциальности M-CHAT", "Foydalanuvchi": "Пользователь", "Foydalanuvchi profili topilmadi.": "Профиль пользователя не найден.", "Gmail manzilingiz": "Ваш адрес Gmail", "Google akkauntidan chiqish": "Выйти из аккаунта Google", "Google bilan kirilmagan. Sozlamalar → Chiqish, so'ng qayta kiring.": "Вход через Google не выполнен. Настройки → Выйти, затем войдите снова.", "Google orqali kirish": "Войти через Google", "Hali kontaktlar tekshirilmagan. Yuqoridagi tugmani bosing.": "Контакты ещё не проверены. Нажмите кнопку выше.", "Haqiqatan barcha xabar va sozlamalarni o'chirmoqchimisiz?": "Вы действительно хотите удалить все сообщения и настройки?", "Holat": "История", "Hozircha qo'ng'iroqlar yo'q": "Звонков пока нет", "Hozircha suhbat yo'q. Pastdagi yangi suhbat tugmasi orqali do'stingizni telefon raqami bilan toping.": "Чатов пока нет. Найдите друга по номеру телефона через кнопку нового чата внизу.", "Hozircha yo'q — bu uchun umumiy server (Firestore) ulanishi kerak. Raqamingiz hozircha faqat shu qurilmada saqlanadi.": "Пока нет — для этого нужен общий сервер (Firestore). Ваш номер пока хранится только на этом устройстве.", "Hozirda M-CHAT shu qurilmada taxminan": "Сейчас M-CHAT занимает на этом устройстве примерно", "Ilova turi": "Тип приложения", "Internet aloqasi yo'q. Qayta urinib ko'ring": "Нет интернета. Попробуйте ещё раз", "Ism": "Имя", "Ism bo'yicha qidirish": "Поиск по имени", "Ismingiz": "Ваше имя", "Kamera o'chirildi": "Камера выключена", "Kamera/mikrofonga ruxsat berilmadi": "Нет разрешения на камеру/микрофон", "Kamerani almashtirib bo'lmadi": "Не удалось переключить камеру", "Katta": "Крупный", "Keyinroq": "Позже", "Kichik": "Мелкий", "Kirishda xatolik:": "Ошибка входа:", "Kiruvchi ovozli qo'ng'iroq...": "Входящий голосовой звонок...", "Kiruvchi video qo'ng'iroq...": "Входящий видеозвонок...", "Kod": "Код", "Kod qayta yuborildi (gmail.com)": "Код отправлен повторно (gmail.com)", "Kodni qayta yuborish": "Отправить код ещё раз", "Kodni tasdiqlang": "Подтвердите код", "Kontaktlar tekshirilmoqda...": "Проверка контактов...", "Kontaktlaringiz orasida hali M-CHAT foydalanuvchisi topilmadi.": "Среди ваших контактов пока не найдено пользователей M-CHAT.", "Kontaktlaringiz orasida hali M-CHAT foydalanuvchisi yo'q": "Среди ваших контактов пока нет пользователей M-CHAT", "Kontaktlaringiz orasidan M-CHAT ishlatadiganlarni topadi. Ochilgan oynada hammasini belgilang.": "Находит среди ваших контактов тех, кто пользуется M-CHAT. В открывшемся окне отметьте всех.", "Kontaktni tanlang": "Выберите контакт", "M-CHAT foydalanuvchilari": "Пользователи M-CHAT", "M-CHAT foydalanuvchisi": "Пользователь M-CHAT", "M-CHAT ga davom etish uchun": "Чтобы продолжить в M-CHAT", "M-CHAT kontaktlari": "Контакты M-CHAT", "M-CHAT nima?": "Что такое M-CHAT?", "M-CHAT oboylari": "Обои M-CHAT", "M-CHAT standart oboyi": "Стандартные обои M-CHAT", "Meni telefon raqamim orqali topishlari mumkinmi?": "Могут ли меня найти по номеру телефона?", "Mikrofon o'chirildi": "Микрофон выключен", "Mikrofon qayta ulandi. Gapirib ko'ring": "Микрофон снова подключён. Попробуйте что-нибудь сказать", "Mikrofonga ruxsat berilmadi": "Нет разрешения на микрофон", "O'rta": "Средний", "O'zingizning rasmingiz": "Ваше фото", "Oboy": "Обои", "Oboy o'rnatildi": "Обои установлены", "Odam topilishi uchun u o'z raqamini": "Чтобы человека нашли, он должен сохранить свой номер", "Oilangiz va do'stlaringiz bilan": "С вашей семьёй и друзьями", "Oldindan ko'rish": "Предпросмотр", "Ovoz": "Звук", "Ovoz chiqmasa, ekranga bir marta bosing": "Если нет звука, нажмите на экран один раз", "Ovoz yozish bu qurilmada ishlamaydi": "Запись голоса не работает на этом устройстве", "Ovoz, tebranish": "Звук, вибрация", "Ovozli qo'ng'iroq": "Голосовой звонок", "Ovozli xabar juda uzun, qisqaroq yozing": "Голосовое сообщение слишком длинное, запишите короче", "Profil saqlandi": "Профиль сохранён", "Profil saqlandi, raqamingiz bo'yicha topilasiz": "Профиль сохранён, вас найдут по вашему номеру", "Profil saqlandi. Raqam boshqa foydalanuvchiga biriktirilgan yoki server sozlanmagan": "Профиль сохранён. Номер привязан к другому пользователю или сервер не настроен", "Profil saqlandi. Raqamni serverga yuborib bo'lmadi": "Профиль сохранён. Не удалось отправить номер на сервер", "Profil surati yangilandi": "Фото профиля обновлено", "Profilni tahrirlash": "Редактирование профиля", "Push bildirishnomalar": "Push-уведомления", "Qabul qilish": "Принять", "Qidirish": "Поиск", "Qo'ng'iroq bekor qilindi": "Звонок отменён", "Qo'ng'iroq qilinmoqda...": "Вызов...", "Qo'ng'iroq rad etildi": "Звонок отклонён", "Qo'ng'iroq tugadi": "Звонок завершён", "Qo'ng'iroq uchun Google bilan kiring va internetga ulaning": "Чтобы звонить, войдите через Google и подключитесь к интернету", "Qo'ng'iroqlar": "Звонки", "Qo'ng'iroqni boshlab bo'lmadi": "Не удалось начать звонок", "Qo'ng'iroqni ulab bo'lmadi": "Не удалось соединить звонок", "Qo'ng'iroqqa javob berilmadi": "На звонок не ответили", "Qo'shimcha sozlamalar hali mavjud emas": "Дополнительных настроек пока нет", "Qo'shish": "Добавить", "Rad etish": "Отклонить", "Rang": "Цвет", "Raqam band yoki server qoidalari sozlanmagan": "Номер занят или правила сервера не настроены", "Raqam saqlanmadi: u boshqa foydalanuvchiga biriktirilgan.": "Номер не сохранён: он привязан к другому пользователю.", "Raqamingiz kiritilmagan. Sozlamalar → Akkaunt bo'limida raqamni yozib «Saqlash» bosing.": "Ваш номер не указан. В Настройки → Аккаунт введите номер и нажмите «Сохранить».", "Raqamingiz saqlandi, endi sizni topishlari mumkin": "Ваш номер сохранён, теперь вас смогут найти", "Raqamingiz serverda saqlangan:": "Ваш номер сохранён на сервере:", "Raqamni kiritish": "Ввод номера", "Raqamni serverga yuborib bo'lmadi. «Yangi kontakt» → «Server holatini tekshirish»": "Не удалось отправить номер на сервер. «Новый контакт» → «Проверить состояние сервера»", "Raqamni to'liq kiriting, masalan +998 90 123 45 67": "Введите номер полностью, например +998 90 123 45 67", "Raqamni to'liq kiriting: +998 90 123 45 67": "Введите номер полностью: +998 90 123 45 67", "Rasm tanlash": "Выбрать фото", "Rasm yuklanmoqda...": "Загрузка фото...", "Rasmni o'qib bo'lmadi": "Не удалось прочитать фото", "Rasmni o’zgartirish": "Изменить фото", "Rasmni saqlab bo'lmadi": "Не удалось сохранить фото", "Rasmni yuklab bo'lmadi:": "Не удалось загрузить фото:", "Rossiya, Amerika, O'zbekiston...": "Россия, Америка, Узбекистан...", "Saqlash": "Сохранить", "Saqlash va ma'lumot": "Хранилище и данные", "Server holatini tekshirish": "Проверить состояние сервера", "Server xatosi": "Ошибка сервера", "Serverga yozish ishlayapti": "Запись на сервер работает", "Shifrlash, zaxira nusxa": "Шифрование, резервная копия", "Shrift o'lchami": "Размер шрифта", "Shrift o'lchami o'zgartirildi": "Размер шрифта изменён", "Sinov qo'ng'irog'i (10 soniyadan keyin)": "Тестовый звонок (через 10 секунд)", "Sinov xabari": "Тестовое сообщение", "Sinov xabari yuborish (o'zimga)": "Отправить тестовое сообщение (себе)", "Siz": "Вы", "Siz allaqachon qo'ng'iroqdasiz": "Вы уже в звонке", "Sizning raqamingiz serverda yo'q, shuning uchun boshqalar sizni topa olmaydi.": "Вашего номера нет на сервере, поэтому другие не смогут вас найти.", "Sozlamalar → Akkaunt": "Настройки → Аккаунт", "Sozlamalar → Xabarlar → \"Zaxira nusxa olish\".": "Настройки → Сообщения → «Резервная копия».", "Standart holatga qaytarish": "Вернуть по умолчанию", "Standart oboyga qaytarildi": "Возвращены стандартные обои", "Suhbatdosh ovozi o'chirildi": "Звук собеседника выключен", "Suhbatdosh ovozi yoqildi": "Звук собеседника включён", "Tanlangan rasm faqat shu suhbat uchun orqa fon bo'lib, shu qurilmada saqlanadi.": "Выбранное фото станет фоном только для этого чата и сохранится на этом устройстве.", "Tarmoq, xotira": "Сеть, память", "Tarmoq:": "Сеть:", "Tasdiqlandi ✅": "Подтверждено ✅", "Tasdiqlash": "Подтвердить", "Tasdiqlash kodi Gmail manzilingizga yuborildi": "Код подтверждения отправлен на ваш Gmail", "Tashxis qatori o'chirildi": "Строка диагностики скрыта", "Tashxis qatori yoqildi": "Строка диагностики включена", "Tebranish": "Вибрация", "Tekshirilmoqda...": "Проверка...", "Telefon bloklanganda ham xabar va qo'ng'iroqlar kelishi uchun shu yerni bosing.": "Нажмите здесь, чтобы сообщения и звонки приходили, даже когда телефон заблокирован.", "Telefon kontaktlarini tekshirish": "Проверить контакты телефона", "Telefon raqami": "Номер телефона", "Telefon raqami hozircha faqat shu qurilmada saqlanadi. Boshqa odamlar sizni shu raqam orqali topishi uchun umumiy serverga (Firestore) ulanish kerak — bu alohida qadam.": "Номер телефона пока хранится только на этом устройстве. Чтобы другие люди могли найти вас по этому номеру, нужно подключение к общему серверу (Firestore) — это отдельный шаг.", "Telefon raqami shart emas — Google akkauntingiz orqali kiring": "Номер телефона не нужен — войдите через аккаунт Google", "Telefon raqamingiz": "Ваш номер телефона", "Tez-tez muloqot qilasiz": "Вы часто общаетесь", "Til": "Язык", "Video qo'ng'iroq": "Видеозвонок", "Video tayyorlanmoqda...": "Подготовка видео...", "Video tayyorlanmoqda... 0%": "Подготовка видео... 0%", "Videoni yuklab bo'lmadi:": "Не удалось загрузить видео:", "WhatsApp uslubidagi, Google orqali kiriladigan suhbat ilovasi prototipi.": "Прототип чата в стиле WhatsApp со входом через Google.", "Xabar yozing": "Напишите сообщение", "Xabar yuborish uchun Google bilan kiring va internetga ulaning": "Чтобы отправлять сообщения, войдите через Google и подключитесь к интернету", "Xabarlar": "Сообщения", "Xabarlar va ovozli xabarlar serverda saqlanadi va 24 soatdan keyin avtomatik o'chib ketadi. Zaxira nusxada faqat suhbatlar ro'yxati saqlanadi.": "Сообщения и голосовые сообщения хранятся на сервере и автоматически удаляются через 24 часа. В резервной копии сохраняется только список чатов.", "Xabarlar yo'q": "Сообщений нет", "Xabarlarim qayerda saqlanadi?": "Где хранятся мои сообщения?", "Xavfsizlik, telefon raqami": "Безопасность, номер телефона", "Xotira to'lgan, oboy saqlanmadi": "Память заполнена, обои не сохранены", "Xush kelibsiz,": "Добро пожаловать,", "Yangi kontakt": "Новый контакт", "Yangi xabar": "Новое сообщение", "Yoqilsa, brauzer ruxsat so'raydi. Telefon bloklangan yoki ilova yopiq bo'lsa ham, yangi xabar va qo'ng'iroq bildirishnomasi chiqadi.": "Если включить, браузер запросит разрешение. Уведомления о новых сообщениях и звонках будут приходить, даже если телефон заблокирован или приложение закрыто.", "Yordam": "Помощь", "Yordam markazi, aloqa": "Центр помощи, связь", "Yuborib bo'lmadi:": "Не удалось отправить:", "Yuborish uchun bosing": "Нажмите, чтобы отправить", "Zaxira nusxa olish": "Создать резервную копию", "Zaxira nusxa olish (.json yuklab olish)": "Создать резервную копию (скачать .json)", "Zaxira nusxa qanday olinadi?": "Как сделать резервную копию?", "Zaxira nusxa yuklandi": "Резервная копия загружена", "Zaxiradan tiklandi": "Восстановлено из резервной копии", "Zaxiradan tiklash": "Восстановить из резервной копии", "baza yo'q": "базы нет", "bo'limida saqlagan bo'lishi kerak. Siz ham topilishingiz uchun o'z raqamingizni shu yerda saqlang. Raqam egaligi tekshirilmaydi: raqamni birinchi bo'lib saqlagan foydalanuvchiga biriktiriladi.": "в разделе. Чтобы вас тоже могли найти, сохраните здесь свой номер. Принадлежность номера не проверяется: он закрепляется за пользователем, сохранившим его первым.", "bo'sh javob": "пустой ответ", "brauzer videoni siqishni qo'llamaydi": "браузер не поддерживает сжатие видео", "foydalanuvchi@gmail.com": "пользователь@gmail.com", "kontaktlarga qo'shildi": "добавлены в контакты", "noma'lum xato": "неизвестная ошибка", "o'qib bo'lmadi": "не удалось прочитать", "oxirgi marta bugun ko'rilgan": "был(а) в сети сегодня", "rasm formati qo'llanmaydi": "формат фото не поддерживается", "ta M-CHAT foydalanuvchisi topildi": "пользователей M-CHAT найдено", "telefonni bloklang va 10–15 soniya kuting": "заблокируйте телефон и подождите 10–15 секунд", "video 75 soniyadan oshmasin": "видео не должно быть длиннее 75 секунд", "video 80 MB dan oshmasin": "видео не должно быть больше 80 МБ", "video siqib bo'lmadi": "не удалось сжать видео", "webm qo'llanmaydi": "webm не поддерживается", "xotira ishlatmoqda (xabarlar, profil, sozlamalar).": "памяти (сообщения, профиль, настройки).", "yozib bo'lmadi": "не удалось записать", "· TURN yo'q": "· TURN нет", "⏳ Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o'chadi (rasm va videolar ham).": "⏳ Сообщения и голосовые сообщения автоматически удаляются через 24 часа (фото и видео тоже).", "⏳ yuklanmoqda...": "⏳ загружается...", "⚠️ Fayl mavjud emas": "⚠️ Файл недоступен", "❌ FCM xatosi:": "❌ Ошибка FCM:", "❌ Kutilmagan xato:": "❌ Непредвиденная ошибка:", "❌ Server sizning telefoningiz tokenini topmadi.": "❌ Сервер не нашёл токен вашего телефона.", "⬇ Saqlash": "⬇ Сохранить", "🎤 Ovozli xabar": "🎤 Голосовое сообщение", "🗑 Fayl muddati tugagan (24 soat)": "🗑 Срок файла истёк (24 часа)", "Rossiya": "Россия", "Amerika": "Америка", "O'zbekiston": "Узбекистан", "Tojikiston": "Таджикистан", "Qozog'iston": "Казахстан", "Qirg'iziston": "Киргизия", "Turkmaniston": "Туркмения", "Bugun": "Сегодня", "Kecha": "Вчера"};
+const TR_UZ = {"Введите текст": "Matn kiriting", "Видео не длиннее 30 секунд": "Video 30 soniyadan uzun bo'lmasin", "Видео недоступно": "Video mavjud emas", "Видео слишком большое": "Video juda katta", "Войдите, чтобы добавить историю": "Tarix qo'shish uchun kiring", "Выберите изображение": "Rasm tanlang", "Выберите фото или видео": "Rasm yoki video tanlang", "Добавить историю": "Tarix qo'shish", "Добавьте подпись...": "Izoh qo'shing...", "Здесь Можно Увидеть Все История у Людей": "Bu yerda odamlarning barcha tarixini ko'rish mumkin", "Историй пока нет": "Hozircha tarix yo'q", "История": "Tarix", "История Все": "Tarix · Hammasi", "История общий reels": "Tarix umumiy reels", "История опубликована": "Tarix joylandi", "История слишком большая": "Tarix juda katta", "Напишите историю...": "Tarix yozing...", "Не удалось подготовить видео": "Videoni tayyorlab bo'lmadi", "Не удалось прочитать фото": "Rasmni o'qib bo'lmadi", "Не удалось удалить": "O'chirib bo'lmadi", "Обновите правила Firestore": "Firestore qoidalarini yangilang", "Отмена": "Bekor qilish", "Подготовка фото...": "Rasm tayyorlanmoqda...", "Посмотреть мои истории": "Tarixlarimni ko'rish", "Публикация...": "Joylanmoqda...", "У вас пока нет историй": "Sizda hali tarix yo'q", "✏️ Текстовая история": "✏️ Matnli tarix", "📷 Фото-история": "📷 Rasmli tarix", "только что": "hozirgina", "Сегодня": "Bugun", "Вчера": "Kecha", "Ваша История": "Sizning tarixingiz", "исчезнет через": "yo'qoladi:"};
+Object.assign(TR_RU, {"tez va xavfsiz muloqot":"быстрое и безопасное общение","manziliga yuborildi":"отправлено на этот адрес","ta kontakt":"контактов","Sozlamalar":"Настройки","Chiqish uchun yana bir marta bosing":"Нажмите ещё раз для выхода"});
+Object.assign(TR_UZ, {"Войдите, чтобы опубликовать":"Joylash uchun kiring","Войдите, чтобы смотреть Reels":"Reels ko'rish uchun kiring","Все Reels":"Barcha Reels","Загрузка...":"Yuklanmoqda...","История общий reels":"Tarix umumiy reels","Комментариев пока нет":"Hozircha izohlar yo'q","Комментарии":"Izohlar","Комментарий...":"Izoh...","Нажмите 📷 и выберите «История общий reels»":"📷 ni bosing va «Tarix umumiy reels» ni tanlang","Не удалось загрузить":"Yuklab bo'lmadi","Не удалось загрузить Reels":"Reels yuklanmadi","Не удалось опубликовать":"Joylab bo'lmadi","Не удалось отправить":"Yuborib bo'lmadi","Не удалось поставить лайк":"Like bosib bo'lmadi","Не удалось удалить":"O'chirib bo'lmadi","Опубликовано в Reels":"Reels'ga joylandi","Пока нет Reels.":"Hozircha Reels yo'q.","Пользователь":"Foydalanuvchi","Удалено":"O'chirildi","Удалить?":"O'chirilsinmi?"});
+
+/* ---- To'liq tarjima: tanlangan tilda butun ilova matnlari ---- */
+const TR_SKIP = '[data-nav], .tabs, .settings-row-text, script, style, textarea';
+function trFind(map, key){
+  if(map[key] !== undefined) return map[key];
+  const m = key.match(/^(\d+)\s+(.+)$/);
+  if(m && map[m[2]] !== undefined) return m[1] + ' ' + map[m[2]];
+  for(const k in map){ if(k.length > 6 && /[:,.…]$/.test(k) && key.startsWith(k)) return map[k] + key.slice(k.length); }
+  return undefined;
+}
+function trUi(text){
+  const l = curLang(), key = String(text).replace(/\s+/g, ' ').trim();
+  if(!key) return text;
+  let t;
+  if(l === 'uz'){
+    t = trFind(TR_UZ, key);
+    if(t === undefined){
+      let r = key.replace('Ваша История', 'Sizning tarixingiz').replace('только что', 'hozirgina').replace('Сегодня', 'Bugun').replace('Вчера', 'Kecha');
+      r = r.replace(/(\d+)\s*(минут|час|дн|день)\S*\s*назад/g, (m0, n, u) => n + ' ' + (u === 'минут' ? 'daqiqa' : u === 'час' ? 'soat' : 'kun') + ' oldin');
+      if(r !== key) t = r;
+    }
+  } else { t = trFind(TR_RU, key); }   // ru; tarjimasi yo'q tillar uchun ham ruscha
+  return t === undefined ? text : t;
+}
+const trOrig = new WeakMap();
+function trNode(n){
+  const v = n.nodeValue;
+  if(!v || !v.trim()) return;
+  const rec = trOrig.get(n);
+  const o = (rec && rec.out === v) ? rec.o : v;
+  const t = trUi(o);
+  let out = o;
+  if(t !== o){ out = o.match(/^\s*/)[0] + t + o.match(/\s*$/)[0]; }
+  trOrig.set(n, { o: o, out: out });
+  if(out !== v) n.nodeValue = out;
+}
+const TR_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+function trAttrs(el){
+  for(const a of TR_ATTRS){
+    if(!el.hasAttribute || !el.hasAttribute(a)) continue;
+    const key = '__o_' + a, v = el.getAttribute(a);
+    if(el[key] === undefined || el[key].out !== v) el[key] = { o: v, out: v };
+    const t = trUi(el[key].o);
+    el[key].out = t; if(t !== v) el.setAttribute(a, t);
+  }
+}
+function trTree(root){
+  if(!root) return;
+  if(root.nodeType === 3){ if(!(root.parentElement && root.parentElement.closest(TR_SKIP))) trNode(root); return; }
+  if(root.nodeType !== 1 || root.closest(TR_SKIP)) return;
+  trAttrs(root);
+  root.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(trAttrs);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+  let n; while((n = w.nextNode())) list.push(n);
+  list.forEach(x => { if(!(x.parentElement && x.parentElement.closest(TR_SKIP))) trNode(x); });
+}
+let trObs = null;
+function trAll(){
+  trTree(document.body);
+  if(trObs) return;
+  trObs = new MutationObserver(recs => {
+    for(const r of recs){
+      if(r.type === 'childList') r.addedNodes.forEach(trTree);
+      else if(r.type === 'characterData') trTree(r.target);
+      else if(r.type === 'attributes') trAttrs(r.target);
+    }
+  });
+  trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTRS });
+}
+(function(){ const c = window.confirm, a = window.alert; window.confirm = m => c.call(window, trUi(m)); window.alert = m => a.call(window, trUi(m)); })();
+
 function applyLang(){
   window.__navStatusLabel = tr('status');
   const nav = {chats:tr('chats'), status:tr('status'), calls:tr('calls'), settings:tr('settings')};
@@ -3035,6 +3132,7 @@ function applyLang(){
     const el = document.querySelector('#'+p[0]+' .settings-row-text'); if(el) el.textContent = tr(p[1]);
   });
   const sb = document.getElementById('chat-search'); if(sb) sb.placeholder = tr('search');
+  trAll();
 }
 function renderLanguageDetail(){
   const cur = curLang();
