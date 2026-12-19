@@ -1050,6 +1050,7 @@ html,body{background:#000;}
 #rl-menu .rl-sheet{background:transparent !important;border-radius:0;padding:0 14px calc(78px + env(safe-area-inset-bottom)) 0;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;}
 #rl-menu .rl-sitem{background:#fff;color:#111;height:46px;padding:0 18px 0 14px;border-radius:23px;gap:10px;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35);}
 #rl-menu .rl-sitem svg{width:22px;height:22px;} #rl-menu .rl-sitem.red{color:#E53935;}
+.rl-media{touch-action:pan-y;} .rl-vid,.rl-img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;will-change:transform;} .rl-eye{min-height:44px;cursor:pointer;} .rl-shrow small{font-size:13px;color:#667;flex:none;} .rl-empty2{padding:24px;text-align:center;color:#667;font-size:15px;}
 </style>
 </head>
 <body>
@@ -4059,11 +4060,11 @@ function transcodeVideo(file, onProgress){
         if(!isFinite(dur) || dur <= 0) return fail("davomiyligi noma'lum");
         if(dur > 75) return fail('video 75 soniyadan oshmasin');
         const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
-        const k = Math.min(1, 480 / Math.min(vw, vh));
+        const k = Math.min(1, 720 / Math.min(vw, vh));
         const cw = Math.max(2, Math.round(vw * k / 2) * 2), ch = Math.max(2, Math.round(vh * k / 2) * 2);
         const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
         const cx = cv.getContext('2d');
-        const vstream = cv.captureStream(24);
+        const vstream = cv.captureStream(30);
         const AC = window.AudioContext || window.webkitAudioContext;
         ac = new AC();
         try{ await ac.resume(); }catch(e){}
@@ -4077,7 +4078,7 @@ function transcodeVideo(file, onProgress){
         const stream = new MediaStream(tracks);
         const mt = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
         if(!mt) return fail("webm qo'llanmaydi");
-        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 650000, audioBitsPerSecond: 64000 });
+        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 1500000, audioBitsPerSecond: 64000 });
         const chunks = [];
         rec.ondataavailable = (e)=>{ if(e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = ()=>{ if(done) return; const blob = new Blob(chunks, { type: 'video/webm' }); cleanup(); resolve(blob); };
@@ -5544,7 +5545,7 @@ function rlAppendRange(from){
   for(let i = from; i < rlItems.length; i++){
     const el = feed.querySelector('.rl-item[data-i="' + i + '"]'); if(!el) continue;
     const L = el.querySelector('.rl-like'), C = el.querySelector('.rl-cm'), D = el.querySelector('.rl-more');
-    L.addEventListener('click', ()=> rlToggleLike(i)); C.addEventListener('click', ()=> rlOpenComments(i)); if(D) D.addEventListener('click', ()=> rlOpenMenu(i));
+    L.addEventListener('click', ()=> rlToggleLike(i)); C.addEventListener('click', ()=> rlOpenComments(i)); if(D) D.addEventListener('click', ()=> rlOpenMenu(i)); const E = el.querySelector('.rl-eye'); if(E) E.addEventListener('click', ()=> rlOpenViews(i));
     if(rlObs) rlObs.observe(el);
   }
 }
@@ -5587,13 +5588,73 @@ async function rlLoad(i){
     if(r.type === 'image'){ box.innerHTML = '<img class="rl-img">'; const im = box.firstChild; im.onload = ()=> rlFit(im, im.naturalWidth, im.naturalHeight); im.src = /^data:image\//.test(r.data || '') ? r.data : ''; return; }
     if(r.type === 'text'){ box.innerHTML = '<div class="rl-txt"></div>'; const t = box.firstChild; t.textContent = r.caption || ''; t.style.background = /^#[0-9A-Fa-f]{6}$/.test(r.bg || '') ? r.bg : '#075E54'; return; }
     const url = await stVideoUrl(r);
-    box.innerHTML = '<video class="rl-vid" playsinline loop preload="auto"></video>'; const v = box.firstChild; v.dataset.i = i;
+    box.innerHTML = '<video class="rl-vid" playsinline disablepictureinpicture disableremoteplayback controlslist=\"nodownload noremoteplayback\" loop preload="auto"></video>'; const v = box.firstChild; v.dataset.i = i;
     v.addEventListener('loadedmetadata', ()=> rlFit(v, v.videoWidth, v.videoHeight)); v.src = url;
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
     v.addEventListener('click', ()=>{ if(v.muted){ v.muted = false; return; } v.paused ? v.play().catch(()=>{}) : v.pause(); });
     if(rlCur === i) rlPlay(v);
   }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load">Не удалось загрузить</div>'; }
 }
+
+/* ---- Ko'rishlar ro'yxati (ko'z tugmasi), bosib ushlab turish va ikki barmoq bilan kattalashtirish ---- */
+function rlClock(t){ const d = new Date(Number(t) || 0), p = n => String(n).padStart(2, '0'), n = new Date(); const hm = p(d.getHours()) + ':' + p(d.getMinutes()); return d.toDateString() === n.toDateString() ? hm : p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + hm; }
+function rlViewsEnsure(){
+  let bg = document.getElementById('rl-views'); if(bg) return bg;
+  bg = document.createElement('div'); bg.id = 'rl-views'; bg.className = 'rl-sheetbg'; bg.style.zIndex = '20';
+  bg.innerHTML = '<div class="rl-sheet"><div class="rl-cmhead"><b>Просмотры</b><i id="rl-views-x">✕</i></div><div class="rl-shlist" id="rl-views-list"></div></div>';
+  document.getElementById('rl-viewer').appendChild(bg);
+  bg.addEventListener('click', e => { if(e.target === bg || e.target.id === 'rl-views-x') bg.style.display = 'none'; });
+  return bg;
+}
+async function rlOpenViews(i){
+  const r = rlItems[i]; if(!r) return;
+  if(r.uid !== myUid()){ showToast('Просмотры видит только автор'); return; }
+  const bg = rlViewsEnsure(), list = document.getElementById('rl-views-list'), db = getDb();
+  bg.style.display = 'flex'; list.innerHTML = '<div class="rl-empty2">Загрузка...</div>';
+  try{
+    const s = await db.collection('reels').doc(r.id).collection('views').orderBy('t', 'desc').limit(100).get();
+    if(s.empty){ list.innerHTML = '<div class="rl-empty2">Пока нет просмотров</div>'; return; }
+    const rows = await Promise.all(s.docs.map(async d => {
+      const x = d.data() || {}; let u = {};
+      try{ const ud = await db.collection('users').doc(x.uid || d.id).get(); u = ud.exists ? ud.data() : {}; }catch(e){}
+      return '<div class="rl-shrow"><img src="' + escHtml(safePhoto(u.photo || '')) + '"><span>' + escHtml(u.name || x.name || 'Пользователь') + '</span><small>' + escHtml(rlClock(x.t)) + '</small></div>';
+    }));
+    list.innerHTML = rows.join('');
+  }catch(e){ list.innerHTML = '<div class="rl-empty2">Не удалось загрузить</div>'; }
+}
+(function(){
+  let hold = 0, held = null, pin = null, sx = 0, sy = 0;
+  const mediaOf = t => (t && t.closest) ? t.closest('#rl-feed .rl-media') : null;
+  document.addEventListener('touchstart', e => {
+    const m = mediaOf(e.target); if(!m) return;
+    if(e.touches.length === 1){
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; clearTimeout(hold);
+      hold = setTimeout(() => { const v = m.querySelector('video'); if(v && !v.paused){ v.pause(); held = v; } }, 280);
+    }else if(e.touches.length === 2){
+      clearTimeout(hold); const el = m.querySelector('.rl-vid,.rl-img'); if(!el) return;
+      const a = e.touches[0], b = e.touches[1], r = el.getBoundingClientRect(), mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+      pin = { el, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, mx, my };
+      el.style.transition = 'none'; el.style.transformOrigin = (mx - r.left) + 'px ' + (my - r.top) + 'px';
+    }
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', e => {
+    if(pin && e.touches.length >= 2){
+      e.preventDefault(); const a = e.touches[0], b = e.touches[1];
+      const s = Math.min(4, Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pin.d));
+      const dx = (a.clientX + b.clientX) / 2 - pin.mx, dy = (a.clientY + b.clientY) / 2 - pin.my;
+      pin.el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + s + ')';
+    }else if(hold && e.touches.length === 1 && Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 12){ clearTimeout(hold); }
+  }, { passive: false, capture: true });
+  const end = e => {
+    clearTimeout(hold);
+    if(pin && e.touches.length < 2){ const el = pin.el; pin = null; el.style.transition = 'transform .22s ease'; el.style.transform = ''; if(e.cancelable) e.preventDefault(); }
+    if(held && e.touches.length === 0){ const v = held; held = null; v.play().catch(() => {}); if(e.cancelable) e.preventDefault(); }
+  };
+  document.addEventListener('touchend', end, { passive: false, capture: true });
+  document.addEventListener('touchcancel', end, { passive: false, capture: true });
+  document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('#rl-viewer,#st-viewer')) e.preventDefault(); }, true);
+})();
+
 
 /* ---- Layk, ko'rishlar, izohlar ---- */
 function rlPaint(i){
@@ -5617,6 +5678,7 @@ function rlView(i){
   const r = rlItems[i]; if(!r || rlViewed[r.id]) return;
   rlViewed[r.id] = 1; try{ localStorage.setItem('mchat_rl_viewed', JSON.stringify(rlViewed)); }catch(e){}
   r.viewCount = (r.viewCount || 0) + 1; rlPaint(i);
+  try{ const u = myUid(); if(u) getDb().collection('reels').doc(r.id).collection('views').doc(u).set({ uid: u, name: (localStorage.getItem('mchat_name') || '').slice(0, 60), t: Date.now() }).catch(()=>{}); }catch(e){}
   try{ getDb().collection('reels').doc(r.id).update({ viewCount: firebase.firestore.FieldValue.increment(1) }).catch(()=>{}); }catch(e){}
 }
 function rlCmRow(c){ return '<div class="rl-cmrow"><b>' + escHtml(c.name || 'Пользователь') + '</b><span>' + escHtml(c.text || '') + '</span></div>'; }
