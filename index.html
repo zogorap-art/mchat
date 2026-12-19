@@ -1057,6 +1057,7 @@ html,body{background:#000;}
 .st-act.on svg{fill:#ff2d55;stroke:#ff2d55;}
 .st-info-in{display:none;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #eee;} .st-info-in input{flex:1;height:42px;border:0;border-radius:21px;background:#f1f1f1;padding:0 16px;font-size:15px;outline:none;} .st-info-in i{font-style:normal;font-size:22px;color:#0B7A3D;padding:6px;}
 .st-irow{flex:1;min-width:0;} .st-irow span{font-weight:600;display:block;} .st-irow div{font-size:14px;color:#333;word-break:break-word;}
+img,video,a{-webkit-touch-callout:none;} img{-webkit-user-drag:none;}
 </style>
 </head>
 <body>
@@ -3763,7 +3764,7 @@ async function loadMediaFromWorker(mid){
 }
 
 const VIDEO_MIMES = ['video/webm', 'video/mp4', 'video/quicktime', 'video/3gpp'];
-const MAX_VIDEO_BYTES = 5 * 1024 * 1024;     // siqilgan video 5 MB gacha
+const MAX_VIDEO_BYTES = 8 * 1024 * 1024;     // siqilgan video 5 MB gacha
 const VIDEO_CHUNK = 600 * 1024;              // bitta hujjatda ~600 KB
 
 async function getChunkRetry(db, id){
@@ -4084,7 +4085,7 @@ function transcodeVideo(file, onProgress){
         const stream = new MediaStream(tracks);
         const mt = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
         if(!mt) return fail("webm qo'llanmaydi");
-        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: 1500000, audioBitsPerSecond: 64000 });
+        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: Math.max(700000, Math.min(2400000, Math.floor(6.6 * 1024 * 1024 * 8 / Math.max(1, dur)) - 70000)), audioBitsPerSecond: 64000 });
         const chunks = [];
         rec.ondataavailable = (e)=>{ if(e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = ()=>{ if(done) return; const blob = new Blob(chunks, { type: 'video/webm' }); cleanup(); resolve(blob); };
@@ -5004,12 +5005,15 @@ async function stVideoUrlLoad(it){
   stVidCache.set(it.mid, url);
   return url;
 }
+function stViewerOpen(){ const v = document.getElementById('st-viewer'); return !!v && v.style.display !== 'none'; }
+function stStopMedia(){ try{ document.querySelectorAll('#st-v-body video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); }catch(e){} }
 async function stPlayVideoItem(it, vid, fill){
   try{
     const url = await stVideoUrl(it);
-    if(stV.items[stV.idx] !== it) return;
+    if(stV.items[stV.idx] !== it || !stViewerOpen()) return;
     vid.src = url; vid.muted = false;
     try{ await vid.play(); }catch(e){ vid.muted = true; try{ await vid.play(); }catch(e2){} }
+    if(!stViewerOpen()){ vid.pause(); vid.removeAttribute('src'); return; }
     const dur = Math.max(3000, Math.min(31000, (it.dur || 10) * 1000));
     if(stV.items[stV.idx] !== it) return;
     stV.dur = dur; stV.t0 = Date.now(); stV.fill = fill; stV.frozen = false;
@@ -5048,9 +5052,9 @@ async function stPrepareImage(file){
   const dataUrl = await new Promise(res => { const r = new FileReader(); r.onload = ()=> res(r.result); r.onerror = ()=> res(''); r.readAsDataURL(file); });
   if(!dataUrl) return '';
   let last = '';
-  for(const t of [[1080, .88], [1080, .8], [960, .8], [864, .78], [768, .74], [640, .7], [512, .65]]){
+  for(const t of [[1440, .92], [1440, .86], [1280, .84], [1080, .82], [960, .78], [864, .74], [720, .7], [600, .65], [512, .6]]){
     try{ last = await stCropCover(dataUrl, t[0], t[1]); }catch(e){ return ''; }
-    if(last.length <= 320000) return last;
+    if(last.length <= 420000) return last;
   }
   return last.length <= 600000 ? last : '';
 }
@@ -5240,7 +5244,7 @@ function stStep(d){
   stV.idx = n; stShow();
 }
 function stCloseViewer(){
-  stPauseTimer(); try{ stMenuHide(); const sh = document.getElementById('st-share'); if(sh) sh.style.display = 'none'; }catch(e){}
+  stPauseTimer(); stStopMedia(); try{ stMenuHide(); const sh = document.getElementById('st-share'); if(sh) sh.style.display = 'none'; }catch(e){}
   const v = document.getElementById('st-viewer');
   if(v) v.style.display = 'none';
   stRenderList();
@@ -5611,7 +5615,7 @@ async function rlOpenFeed(){
   rlMarkSeen();
 }
 function rlClose(){
-  document.querySelectorAll('#rl-feed video').forEach(v => v.pause());
+  document.querySelectorAll('#rl-feed video').forEach(v => { v.pause(); try{ v.removeAttribute('src'); v.load(); }catch(e){} });
   if(rlObs){ rlObs.disconnect(); rlObs = null; }
   document.getElementById('rl-viewer').style.display = 'none'; document.getElementById('rl-cm').style.display = 'none';
   ['rl-menu','rl-share'].forEach(id => { const e = document.getElementById(id); if(e) e.style.display = 'none'; });
@@ -5658,7 +5662,7 @@ function rlFit(el, w, h){
 }
 function rlRefit(){ document.querySelectorAll('#rl-feed [data-mr]').forEach(el => rlFit(el, Number(el.dataset.mr), 1)); }
 window.addEventListener('resize', ()=>{ try{ rlRefit(); }catch(e){} });
-function rlPlay(v){ v.muted = false; v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); }); }
+function rlPlay(v){ const rv = document.getElementById('rl-viewer'); if(!rv || rv.style.display === 'none') return; v.muted = false; v.play().catch(()=>{ v.muted = true; v.play().catch(()=>{}); }); }
 async function rlActivate(i){
   if(i === rlCur) return; rlCur = i;
   document.querySelectorAll('#rl-feed video').forEach(v => { if(Number(v.dataset.i) !== i) v.pause(); });
@@ -5684,6 +5688,25 @@ async function rlLoad(i){
   }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load">Не удалось загрузить</div>'; }
 }
 
+
+/* ---- Ilovadan chiqilganda/orqaga qaytilganda ovoz to'xtaydi ---- */
+(function(){
+  let stByHide = false;
+  function hide(){
+    try{ if(typeof stViewerOpen === 'function' && stViewerOpen()){ stFreeze(); stByHide = true; } }catch(e){}
+    try{ document.querySelectorAll('#rl-feed video, #st-v-body video').forEach(v => v.pause()); }catch(e){}
+  }
+  function show(){
+    try{ if(stByHide && stViewerOpen()){ const info = document.getElementById('st-info'); const ms = document.getElementById('st-mstack'); if((!info || info.style.display !== 'flex') && (!ms || ms.style.display !== 'flex')) stResume(); } }catch(e){}
+    stByHide = false;
+    try{ const rv = document.getElementById('rl-viewer'); if(rv && rv.style.display !== 'none'){ const v = document.querySelector('#rlm-' + rlCur + ' video'); if(v) rlPlay(v); } }catch(e){}
+  }
+  document.addEventListener('visibilitychange', () => { document.hidden ? hide() : show(); });
+  window.addEventListener('pagehide', hide);
+  window.addEventListener('blur', () => { if(document.hidden) hide(); });
+})();
+/* ---- Rasm/video ustida bosib ushlaganda brauzer paneli chiqmasin ---- */
+document.addEventListener('contextmenu', e => { const t = e.target; if(t && t.closest && t.closest('input,textarea,[contenteditable="true"]')) return; e.preventDefault(); }, true);
 /* ---- Ko'rishlar ro'yxati (ko'z tugmasi), bosib ushlab turish va ikki barmoq bilan kattalashtirish ---- */
 function rlClock(t){ const d = new Date(Number(t) || 0), p = n => String(n).padStart(2, '0'), n = new Date(); const hm = p(d.getHours()) + ':' + p(d.getMinutes()); return d.toDateString() === n.toDateString() ? hm : p(d.getDate()) + '.' + p(d.getMonth() + 1) + ' ' + hm; }
 function rlViewsEnsure(){
