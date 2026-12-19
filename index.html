@@ -4046,13 +4046,13 @@ function showVidProg(text){
 function hideVidProg(){ const el = document.getElementById('vid-prog'); if(el) el.style.display = 'none'; }
 
 // Videoni kichraytiradi (480p, ~650 kbit/s, webm) — haqiqiy vaqtda yozib oladi
-function transcodeVideo(file, onProgress){
+function transcodeVideo(file, onProgress, opts){
   return new Promise((resolve, reject)=>{
     if(!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream){ reject(new Error("brauzer videoni siqishni qo'llamaydi")); return; }
     const url = URL.createObjectURL(file);
     const v = document.createElement('video');
     v.src = url; v.playsInline = true; v.preload = 'auto';
-    let ac = null, rec = null, raf = 0, tm = 0, done = false;
+    let ac = null, rec = null, raf = 0, tm = 0, done = false, budgetBps = 0;
     const cleanup = ()=>{
       done = true; cancelAnimationFrame(raf); clearTimeout(tm);
       try{ if(ac) ac.close(); }catch(e){}
@@ -4067,7 +4067,8 @@ function transcodeVideo(file, onProgress){
         if(!isFinite(dur) || dur <= 0) return fail("davomiyligi noma'lum");
         if(dur > 75) return fail('video 75 soniyadan oshmasin');
         const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
-        const k = Math.min(1, 720 / Math.min(vw, vh));
+        budgetBps = (opts && opts.maxBytes) ? Math.floor(opts.maxBytes * 0.88 * 8 / Math.max(1, v.duration || 1)) - 70000 : 0;
+        const k = Math.min(1, (budgetBps >= 2500000 ? 1080 : 720) / Math.min(vw, vh));
         const cw = Math.max(2, Math.round(vw * k / 2) * 2), ch = Math.max(2, Math.round(vh * k / 2) * 2);
         const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
         const cx = cv.getContext('2d');
@@ -4085,7 +4086,7 @@ function transcodeVideo(file, onProgress){
         const stream = new MediaStream(tracks);
         const mt = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m));
         if(!mt) return fail("webm qo'llanmaydi");
-        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: Math.max(700000, Math.min(2400000, Math.floor(6.6 * 1024 * 1024 * 8 / Math.max(1, dur)) - 70000)), audioBitsPerSecond: 64000 });
+        rec = new MediaRecorder(stream, { mimeType: mt, videoBitsPerSecond: budgetBps > 0 ? Math.max(600000, Math.min(6000000, budgetBps)) : Math.max(700000, Math.min(2400000, Math.floor(6.6 * 1024 * 1024 * 8 / Math.max(1, dur)) - 70000)), audioBitsPerSecond: 64000 });
         const chunks = [];
         rec.ondataavailable = (e)=>{ if(e.data && e.data.size) chunks.push(e.data); };
         rec.onstop = ()=>{ if(done) return; const blob = new Blob(chunks, { type: 'video/webm' }); cleanup(); resolve(blob); };
@@ -4962,21 +4963,24 @@ async function stPostVideo(file, scope){
   if(!db || !uid){ showToast('Войдите, чтобы добавить историю'); return; }
   try{
     const vi = await videoInfo(file);
-    if((vi.duration || 0) > 30){ showToast('Видео не длиннее 30 секунд'); return; }
+    const maxDur = reel ? 120 : 60, cap = reel ? 22 * 1024 * 1024 : 12 * 1024 * 1024;
+    if((vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
     let blob = file, mime = guessMime(file);
     showVidProg('Подготовка видео... 0%');
-    try{ blob = await transcodeVideo(file, p => showVidProg('Подготовка видео... ' + Math.round(p * 100) + '%')); mime = 'video/webm'; }
-    catch(e){ if(!(file.size <= MAX_VIDEO_BYTES && VIDEO_MIMES.indexOf(mime) >= 0)){ hideVidProg(); showToast('Не удалось подготовить видео'); return; } }
+    try{ blob = await transcodeVideo(file, p => showVidProg('Подготовка видео... ' + Math.round(p * 100) + '%'), { maxBytes: cap }); mime = 'video/webm'; }
+    catch(e){ if(!(file.size <= cap && VIDEO_MIMES.indexOf(mime) >= 0)){ hideVidProg(); showToast('Не удалось подготовить видео'); return; } }
     hideVidProg();
-    if(blob.size > MAX_VIDEO_BYTES){ showToast('Видео слишком большое'); return; }
+    if(blob.size > cap){ showToast('Видео слишком большое'); return; }
     showToast('Публикация...');
     const total = Math.ceil(blob.size / VIDEO_CHUNK), mid = randomMid(), now = Date.now(), exp = new Date(now + (reel ? ST_TTL : ST_TTL_OWN));
-    const batch = db.batch();
+    let batch = db.batch(), nb = 0;
     for(let i = 0; i < total; i++){
       const du = await blobToDataUrl(blob.slice(i * VIDEO_CHUNK, (i + 1) * VIDEO_CHUNK));
       batch.set(db.collection('stmedia').doc(mid + '-' + i), { from: uid, data: du.slice(du.indexOf(',') + 1), mime: mime, idx: i, total: total, createdAt: now, expireAt: exp });
+      if(++nb >= 5){ await batch.commit(); batch = db.batch(); nb = 0; showVidProg('Публикация... ' + Math.round((i + 1) / total * 100) + '%'); }
     }
-    await batch.commit();
+    if(nb) await batch.commit();
+    hideVidProg();
     stVidCache.set(mid, URL.createObjectURL(blob));
     const item = { id: 's' + now.toString(36), type: 'video', mid: mid, mime: mime, total: total, dur: Math.round(vi.duration || 10), ts: now, pub: pub, reel: reel };
     await stPost(item);
@@ -5584,14 +5588,18 @@ async function rlFetchPage(){
   if(rlFetching || !rlHasMore) return -1;
   rlFetching = true;
   try{
-    let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
+    let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'asc');
     if(rlLastDoc) q = q.startAfter(rlLastDoc);
-    const lim = rlLastDoc ? RL_PAGE : 5;
+    const lim = rlLastDoc ? RL_PAGE : 12;
     const snap = await q.limit(lim).get();
     if(snap.docs.length) rlLastDoc = snap.docs[snap.docs.length - 1];
     if(snap.docs.length < lim) rlHasMore = false;
     const start = rlItems.length;
-    rlItems = rlItems.concat(snap.docs.map(d => Object.assign({ id: d.id }, d.data())));
+    const page = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    const soon = Date.now() + 12 * 3600 * 1000, tms = x => (x.expireAt && x.expireAt.toMillis) ? x.expireAt.toMillis() : 0;
+    const near = page.filter(x => tms(x) <= soon).sort((a, b) => tms(a) - tms(b)), rest = page.filter(x => tms(x) > soon);
+    for(let j = rest.length - 1; j > 0; j--){ const k = Math.floor(Math.random() * (j + 1)); const t = rest[j]; rest[j] = rest[k]; rest[k] = t; }
+    rlItems = rlItems.concat(near, rest);
     rlFetching = false; return start;
   }catch(e){
     rlFetching = false; rlHasMore = false;
