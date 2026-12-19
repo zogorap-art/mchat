@@ -1042,49 +1042,14 @@ if ('serviceWorker' in navigator) {
 
   .rl-txt{ width:100%; height:100%; box-sizing:border-box; display:flex; align-items:center; justify-content:center; text-align:center; padding:90px 28px; font-size:28px; line-height:1.3; white-space:pre-wrap; word-break:break-word; }
 </style>
-<style id="no-img-menu">
-img,video,canvas,svg,picture{-webkit-touch-callout:none;-webkit-user-drag:none;-khtml-user-drag:none;user-select:none;-webkit-user-select:none;}
-</style>
-<style id="pe-cover-css">
-.pe-cover{position:relative;margin:-18px -18px 64px;height:170px;overflow:visible;}
-.pe-cover-img{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:0;background:linear-gradient(135deg,#075E54 0%,#0B7A3D 55%,#25D366 100%);background-size:cover;background-position:center;background-repeat:no-repeat;}
-.pe-cover-btn{position:absolute;right:14px;bottom:12px;width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer;z-index:3;-webkit-tap-highlight-color:transparent;}
-.pe-cover-btn svg{width:21px;height:21px;}
-.pe-cover .profile-edit-avatar-wrap{position:absolute;left:50%;bottom:-52px;transform:translateX(-50%);margin:0;z-index:2;}
-.pe-cover .profile-edit-avatar-wrap img{width:104px;height:104px;border:4px solid #fff;background:#fff;box-shadow:0 10px 24px rgba(0,0,0,.3);}
-.pe-note p{margin:0 0 9px;}
-.pe-note p:last-child{margin-bottom:0;}
-.pe-note b{color:var(--text-dark);}
-</style>
-<style id="avatar-crop-css">
-#avatar-crop-ov{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2000;background:#fff;display:none;flex-direction:column;color:#111;}
-.avc-bar{flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 14px 8px;background:#fff;}
-.avc-title{font-size:16px;font-weight:700;color:#111;}
-.avc-btn{padding:10px 14px;border-radius:10px;font-size:14.5px;font-weight:700;background:#EEF1F0;color:#111;cursor:pointer;}
-.avc-btn.ok{background:#0B7A3D;color:#fff;}
-.avc-stage-wrap{flex:1;min-height:0;position:relative;}
-.avc-stage{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;touch-action:none;background:#fff;isolation:isolate;user-select:none;-webkit-user-select:none;}
-.avc-stage img{position:absolute;max-width:none;max-height:none;pointer-events:none;-webkit-user-drag:none;user-select:none;}
-.avc-tint{position:absolute;left:0;top:0;right:0;bottom:0;mix-blend-mode:color;pointer-events:none;opacity:0;}
-.avc-mask{position:absolute;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 3px #0B7A3D,0 0 0 9999px rgba(255,255,255,.42);pointer-events:none;box-sizing:border-box;}
-.avc-panel{position:absolute;left:0;right:0;bottom:0;z-index:3;background:rgba(255,255,255,.9);padding:12px 22px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.08);}
-.avc-hint{font-size:13px;color:#5F6B66;text-align:center;margin-bottom:4px;}
-.avc-range{display:block;width:100%;accent-color:#0B7A3D;height:30px;margin:0;}
-.avc-range:disabled{opacity:.35;}
-.avc-swatches{display:flex;justify-content:space-between;align-items:center;margin:8px 0 6px;}
-.avc-sw{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2);flex:none;padding:0;cursor:pointer;overflow:hidden;box-sizing:border-box;}
-.avc-sw.sel{box-shadow:0 0 0 3px #0B7A3D;}
-.avc-sw.none{background:linear-gradient(135deg,#fff 44%,#D93025 44%,#D93025 56%,#fff 56%);}
-.avc-sw.custom{background:conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#1e88e5,#8e24aa,#e53935);}
-.avc-sw.custom input{position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;}
-.avc-row{display:flex;align-items:center;gap:12px;}
-.avc-lbl{flex:none;font-size:13px;font-weight:600;color:#5F6B66;}
-</style>
-<style id="phone-required-css">
-.pe-warn{display:none;color:#D93025;font-size:13px;font-weight:600;line-height:1.4;margin:-14px 0 18px;}
-.pe-warn.show{display:block;}
-.field-input.invalid{border-bottom-color:#D93025;}
-.profile-save-btn.disabled{background:#B0BEC5;color:#fff;opacity:.75;pointer-events:none;}
+<style id="fs-fix">
+html,body{background:#000;}
+.st-overlay,.rl-overlay{position:fixed !important;left:0;top:0;right:0;bottom:0;width:100%;height:100vh;height:100dvh;background:#000;}
+.rl-eye{margin-left:0 !important;} .rl-more{margin-left:auto;}
+#rl-menu{background:transparent !important;}
+#rl-menu .rl-sheet{background:transparent !important;border-radius:0;padding:0 14px calc(78px + env(safe-area-inset-bottom)) 0;display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;}
+#rl-menu .rl-sitem{background:#fff;color:#111;height:46px;padding:0 18px 0 14px;border-radius:23px;gap:10px;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+#rl-menu .rl-sitem svg{width:22px;height:22px;} #rl-menu .rl-sitem.red{color:#E53935;}
 </style>
 </head>
 <body>
@@ -1374,24 +1339,16 @@ img,video,canvas,svg,picture{-webkit-touch-callout:none;-webkit-user-drag:none;-
       <div class="detail-title">Profilni tahrirlash</div>
     </div>
     <div class="detail-body">
-      <div class="pe-cover" id="pe-cover">
-        <div class="pe-cover-img" id="pe-cover-img"></div>
-        <div class="pe-cover-btn" id="pe-cover-btn" role="button" aria-label="Orqa fonni almashtirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></div>
-        <div class="profile-edit-avatar-wrap">
-          <img id="profile-edit-avatar" src="" alt="">
-        </div>
+      <div class="profile-edit-avatar-wrap">
+        <img id="profile-edit-avatar" src="" alt="">
       </div>
-      <input type="file" id="cover-file-input" accept="image/*" style="display:none;">
       <div class="field-label">Ism</div>
       <input class="field-input" id="profile-edit-name" type="text" placeholder="Ismingiz">
       <div class="field-label">Telefon raqami</div>
       <input class="field-input" id="profile-edit-phone" type="tel" placeholder="+998 90 123 45 67">
-      <div class="pe-warn" id="pe-phone-warn" role="alert"></div>
       <div class="field-label">Email</div>
       <div class="field-static" id="profile-edit-email"></div>
-      <div class="detail-desc pe-note">
-        <p><b>Telefon raqami nima uchun kerak?</b> Raqam shart. Do'stlaringiz sizni aynan shu raqam orqali qidirib topadi; raqam bo'lmasa, ular sizni topa olmaydi.</p>
-      </div>
+      <div class="detail-desc">Telefon raqami hozircha faqat shu qurilmada saqlanadi. Boshqa odamlar sizni shu raqam orqali topishi uchun umumiy serverga (Firestore) ulanish kerak — bu alohida qadam.</div>
       <div class="profile-save-btn" id="profile-edit-save">Saqlash</div>
     </div>
   </div>
@@ -2717,8 +2674,7 @@ if(avatarImgEl && avatarFileInput){
     e.target.value = '';
     if(!file) return;
     try{
-      const dataUrl = await (window.__pickAvatarCrop ? window.__pickAvatarCrop(file, 960, 0.9) : compressImageFile(file, 960, 0.9));
-      if(!dataUrl) return;
+      const dataUrl = await compressImageFile(file, 960, 0.9);
       localStorage.setItem('mchat_photo', dataUrl);
       localStorage.setItem('mchat_custom_photo', '1');
       document.querySelectorAll('.settings-profile img, #profile-edit-avatar').forEach(img=> img.src = dataUrl);
@@ -2903,7 +2859,6 @@ document.getElementById('profile-edit-avatar').addEventListener('click', openAva
 document.getElementById('profile-edit-save').addEventListener('click', ()=>{
   const name = document.getElementById('profile-edit-name').value.trim();
   const phone = document.getElementById('profile-edit-phone').value.trim();
-  if(!normPhone(phone)){ showToast("Raqamni to'liq kiriting: +998 90 123 45 67"); return; }
   if(name){
     localStorage.setItem('mchat_name', name);
     localStorage.setItem('mchat_custom_name', '1');
@@ -5425,12 +5380,12 @@ function rlOpenMenu(i){
   const box = document.getElementById('rl-menu-box'), bg = document.getElementById('rl-menu'); if(!box || !bg) return;
   rlMenuArm = false;
   box.innerHTML = '<div class="rl-sitem" data-a="save">' + RL_I_SAVE + '<span>Сохранить</span></div>' +
-    '<div class="rl-sitem" data-a="share">' + RL_I_SEND + '<span>Отправить в чаты</span></div>' +
+    '<div class="rl-sitem" data-a="share">' + RL_I_SEND + '<span>В чаты</span></div>' +
     (r.uid === myUid() ? '<div class="rl-sitem red" data-a="del">' + RL_I_DEL + '<span>Удалить</span></div>' : '');
   bg.style.display = 'flex';
   box.querySelectorAll('.rl-sitem').forEach(el => el.addEventListener('click', ()=>{
     const a = el.dataset.a;
-    if(a === 'del' && !rlMenuArm){ rlMenuArm = true; el.querySelector('span').textContent = 'Нажмите ещё раз, чтобы удалить'; return; }
+    if(a === 'del' && !rlMenuArm){ rlMenuArm = true; el.querySelector('span').textContent = 'Нажмите ещё раз'; return; }
     bg.style.display = 'none';
     if(a === 'save') rlSave(i); else if(a === 'share') rlOpenShare(i); else if(a === 'del') rlDeleteNow(i);
   }));
@@ -5580,8 +5535,8 @@ function rlItemHtml(r, i, me){
     (r.type === 'video' ? '<div class="rl-prog" id="rlprog-' + i + '"><i></i></div>' : '') +
     '<div class="rl-bar"><div class="rl-act rl-like" data-i="' + i + '">' + RL_HEART + '<b>' + rlNum(r.likeCount) + '</b></div>' +
     '<div class="rl-act rl-cm" data-i="' + i + '">' + RL_CMT + '<b>' + rlNum(r.commentCount) + '</b></div>' +
-    '<div class="rl-act rl-more" data-i="' + i + '">' + RL_DOTS + '</div>' +
-    '<div class="rl-act rl-eye">' + RL_EYE + '<b>' + rlNum(r.viewCount) + '</b></div></div></section>';
+    '<div class="rl-act rl-eye">' + RL_EYE + '<b>' + rlNum(r.viewCount) + '</b></div>' +
+    '<div class="rl-act rl-more" data-i="' + i + '">' + RL_DOTS + '</div></div></section>';
 }
 function rlAppendRange(from){
   const feed = document.getElementById('rl-feed'), me = myUid();
@@ -5610,7 +5565,7 @@ function rlFit(el, w, h){
   const feed = document.getElementById('rl-feed');
   const sr = (feed && feed.clientHeight) ? feed.clientWidth / feed.clientHeight : 0.5;
   const q = (w / h) / sr;
-  el.style.objectFit = (q >= 0.7 && q <= 1.43) ? 'cover' : 'contain';
+  el.style.objectFit = (q >= 0.5 && q <= 2) ? 'cover' : 'contain';
 }
 function rlRefit(){ document.querySelectorAll('#rl-feed [data-mr]').forEach(el => rlFit(el, Number(el.dataset.mr), 1)); }
 window.addEventListener('resize', ()=>{ try{ rlRefit(); }catch(e){} });
@@ -5764,8 +5719,6 @@ async function rlPublishItem(item){
   const BACKS = { 'screen-chat-detail': 'back-btn', 'screen-profile-edit': 'profile-edit-back', 'screen-settings-detail': 'settings-detail-back',
     'screen-wallpaper': 'wallpaper-back', 'screen-fontsize': 'fontsize-back', 'screen-new-chat': 'newchat-back', 'screen-add-contact': 'addcontact-back' };
   function backOnce(){
-    // Profil rasmini joylashtirish oynasi
-    const crp = $('avatar-crop-ov'); if(vis(crp)){ const cc = $('avc-cancel'); if(cc){ cc.click(); return true; } }
     // Reels
     if(vis($('rl-viewer'))){
       const sh = $('rl-share'), mn = $('rl-menu'), cm = $('rl-cm');
@@ -5832,384 +5785,6 @@ async function rlPublishItem(item){
 
 if(firebase.auth().currentUser) startRealtime();
 
-</script>
-<script id="no-img-menu-js">
-document.addEventListener('contextmenu',function(e){
-  var t=e.target;
-  if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"]'))return;
-  e.preventDefault();
-},{capture:true});
-document.addEventListener('dragstart',function(e){
-  if(e.target&&e.target.tagName==='IMG')e.preventDefault();
-},{capture:true});
-</script>
-<script id="profile-cover-js">
-/* Profil orqa foni: to'rtburchak panel + almashtirish tugmasi (faqat shu qurilmada saqlanadi) */
-(function(){
-  var KEY = 'mchat_cover';
-  var img = document.getElementById('pe-cover-img');
-  var btn = document.getElementById('pe-cover-btn');
-  var inp = document.getElementById('cover-file-input');
-  if(!img || !btn || !inp) return;
-  function apply(){
-    var d = '';
-    try{ d = localStorage.getItem(KEY) || ''; }catch(e){}
-    img.style.backgroundImage = d ? 'url("' + d.replace(/"/g, '%22') + '")' : '';
-  }
-  btn.addEventListener('click', function(){ inp.click(); });
-  inp.addEventListener('change', async function(e){
-    var f = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if(!f) return;
-    try{
-      var data = await compressImageFile(f, 1280, 0.82);
-      try{ localStorage.setItem(KEY, data); }
-      catch(err){ data = await compressImageFile(f, 800, 0.7); localStorage.setItem(KEY, data); }
-      apply();
-      showToast("Orqa fon yangilandi");
-    }catch(err){
-      showToast("Rasmni saqlab bo'lmadi");
-    }
-  });
-  var row = document.getElementById('settings-profile-row');
-  if(row) row.addEventListener('click', apply);
-  var out = document.getElementById('logout-row');
-  if(out) out.addEventListener('click', function(){ try{ localStorage.removeItem(KEY); }catch(e){} }, true);
-  apply();
-})();
-</script>
-<script id="avatar-crop-js">
-/* Profil rasmini qo'yishdan oldin: to'liq ekranda surish, kattalashtirish va rang berish */
-(function(){
-  var ov, st, im, tintEl, mask, panel, zoom, tintRange, swWrap;
-  var Sw = 0, Sh = 0, D = 0, ccx = 0, ccy = 0, W = 0, H = 0, s0 = 1, z = 1, cx = 0, cy = 0;
-  var tint = null, amt = 0.5;
-  var imgObj = null, urlObj = '', onDone = null, onFail = null, maxOut = 960, qual = 0.9;
-  var ptrs = {}, lastDist = 0, lastMid = null;
-  var COLORS = ['#E53935', '#FB8C00', '#FDD835', '#43A047', '#00ACC1', '#1E88E5', '#8E24AA', '#EC407A'];
-  var themeMeta = null, prevTheme = '';
-  function setTheme(c){
-    if(!themeMeta){ themeMeta = document.querySelector('meta[name="theme-color"]'); if(!themeMeta) return; }
-    if(c){ if(!prevTheme) prevTheme = themeMeta.getAttribute('content') || ''; themeMeta.setAttribute('content', c); }
-    else if(prevTheme){ themeMeta.setAttribute('content', prevTheme); prevTheme = ''; }
-  }
-  function clamp(){
-    var iw = W * s0 * z, ih = H * s0 * z;
-    cx = Math.min(iw / 2, Math.max(Sw - iw / 2, cx));
-    cy = Math.min(ih / 2, Math.max(Sh - ih / 2, cy));
-  }
-  function markSel(){
-    var els = swWrap.children;
-    for(var i = 0; i < els.length; i++){
-      var k = els[i].getAttribute('data-c');
-      var on = (k === 'none' && !tint) || (tint && k === tint) || (k === 'custom' && tint && COLORS.indexOf(tint) < 0);
-      els[i].classList.toggle('sel', !!on);
-    }
-  }
-  function render(){
-    var iw = W * s0 * z, ih = H * s0 * z;
-    im.style.width = iw + 'px'; im.style.height = ih + 'px';
-    im.style.left = (cx - iw / 2) + 'px'; im.style.top = (cy - ih / 2) + 'px';
-    zoom.value = String(Math.round(z * 100));
-    tintEl.style.background = tint || 'transparent';
-    tintEl.style.opacity = tint ? String(amt) : '0';
-    tintRange.disabled = !tint;
-    tintRange.value = String(Math.round(amt * 100));
-    markSel();
-  }
-  function setZoom(nz, ax, ay){
-    nz = Math.min(4, Math.max(1, nz));
-    if(ax === undefined){ ax = ccx; ay = ccy; }
-    var r = nz / z;
-    cx = ax - (ax - cx) * r; cy = ay - (ay - cy) * r;
-    z = nz; clamp(); render();
-  }
-  function localPt(x, y){ var b = st.getBoundingClientRect(); return {x: x - b.left, y: y - b.top}; }
-  function finish(res, err){
-    ov.style.display = 'none';
-    setTheme(null);
-    im.removeAttribute('src');
-    if(urlObj){ try{ URL.revokeObjectURL(urlObj); }catch(e){} urlObj = ''; }
-    var d = onDone, f = onFail; onDone = onFail = null; ptrs = {};
-    if(err){ if(f) f(err); } else if(d) d(res);
-  }
-  function exportCrop(){
-    var s = s0 * z, left = cx - W * s / 2, top = cy - H * s / 2;
-    var sz = Math.min(D / s, W, H);
-    var sx = Math.max(0, Math.min(W - sz, (ccx - D / 2 - left) / s));
-    var sy = Math.max(0, Math.min(H - sz, (ccy - D / 2 - top) / s));
-    var out = Math.max(128, Math.min(maxOut, Math.round(sz)));
-    var cv = document.createElement('canvas'); cv.width = out; cv.height = out;
-    var ctx = cv.getContext('2d');
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, out, out);
-    ctx.drawImage(imgObj, sx, sy, sz, sz, 0, 0, out, out);
-    if(tint && amt > 0){
-      ctx.globalCompositeOperation = 'color';
-      ctx.globalAlpha = amt;
-      ctx.fillStyle = tint;
-      ctx.fillRect(0, 0, out, out);
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-    }
-    return cv.toDataURL('image/jpeg', qual);
-  }
-  function build(){
-    if(ov) return;
-    ov = document.createElement('div'); ov.id = 'avatar-crop-ov';
-    ov.innerHTML = '<div class="avc-bar"><div class="avc-btn" id="avc-cancel">Bekor qilish</div><div class="avc-title">Rasmni joylashtiring</div><div class="avc-btn ok" id="avc-ok">Tayyor</div></div>'
-      + '<div class="avc-stage-wrap"><div class="avc-stage" id="avc-stage"><img id="avc-img" alt=""><div class="avc-tint" id="avc-tint"></div><div class="avc-mask" id="avc-mask"></div></div>'
-      + '<div class="avc-panel" id="avc-panel"><div class="avc-hint">Rasmni suring va kattalashtiring</div>'
-      + '<input class="avc-range" id="avc-zoom" type="range" min="100" max="400" value="100" step="1">'
-      + '<div class="avc-swatches" id="avc-sw"></div>'
-      + '<div class="avc-row"><span class="avc-lbl">Rang kuchi</span><input class="avc-range" id="avc-tint-range" type="range" min="0" max="100" value="50" step="1" disabled></div></div></div>';
-    document.body.appendChild(ov);
-    st = document.getElementById('avc-stage'); im = document.getElementById('avc-img');
-    tintEl = document.getElementById('avc-tint'); mask = document.getElementById('avc-mask');
-    panel = document.getElementById('avc-panel'); zoom = document.getElementById('avc-zoom');
-    tintRange = document.getElementById('avc-tint-range'); swWrap = document.getElementById('avc-sw');
-    // rang tugmalari
-    var none = document.createElement('button'); none.type = 'button'; none.className = 'avc-sw none';
-    none.setAttribute('data-c', 'none'); none.setAttribute('aria-label', 'Rangsiz');
-    none.addEventListener('click', function(){ tint = null; render(); });
-    swWrap.appendChild(none);
-    COLORS.forEach(function(c){
-      var b = document.createElement('button'); b.type = 'button'; b.className = 'avc-sw';
-      b.style.background = c; b.setAttribute('data-c', c); b.setAttribute('aria-label', 'Rang tanlash');
-      b.addEventListener('click', function(){ tint = c; render(); });
-      swWrap.appendChild(b);
-    });
-    var cu = document.createElement('label'); cu.className = 'avc-sw custom'; cu.setAttribute('data-c', 'custom');
-    cu.setAttribute('aria-label', 'Rang tanlash');
-    var ci = document.createElement('input'); ci.type = 'color'; ci.value = '#1E88E5';
-    ci.addEventListener('input', function(){ tint = ci.value.toUpperCase(); render(); });
-    cu.appendChild(ci); swWrap.appendChild(cu);
-    document.getElementById('avc-cancel').addEventListener('click', function(){ finish(null); });
-    document.getElementById('avc-ok').addEventListener('click', function(){
-      var r; try{ r = exportCrop(); }catch(e){ finish(null, e); return; }
-      finish(r);
-    });
-    zoom.addEventListener('input', function(){ setZoom(Number(zoom.value) / 100); });
-    tintRange.addEventListener('input', function(){ amt = Number(tintRange.value) / 100; render(); });
-    st.addEventListener('wheel', function(e){
-      e.preventDefault();
-      var p = localPt(e.clientX, e.clientY);
-      setZoom(z * Math.exp(-e.deltaY * 0.0015), p.x, p.y);
-    }, {passive: false});
-    st.addEventListener('pointerdown', function(e){
-      try{ if(st.setPointerCapture) st.setPointerCapture(e.pointerId); }catch(x){}
-      ptrs[e.pointerId] = {x: e.clientX, y: e.clientY}; lastDist = 0; lastMid = null;
-    });
-    st.addEventListener('pointermove', function(e){
-      var p = ptrs[e.pointerId]; if(!p) return;
-      var ids = Object.keys(ptrs);
-      if(ids.length === 1){
-        cx += e.clientX - p.x; cy += e.clientY - p.y;
-        p.x = e.clientX; p.y = e.clientY; clamp(); render();
-      }else{
-        p.x = e.clientX; p.y = e.clientY;
-        var a = ptrs[ids[0]], b = ptrs[ids[1]];
-        var dist = Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
-        var mid = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
-        if(lastMid){ cx += mid.x - lastMid.x; cy += mid.y - lastMid.y; }
-        if(lastDist){ var lp = localPt(mid.x, mid.y); setZoom(z * dist / lastDist, lp.x, lp.y); }
-        lastDist = dist; lastMid = mid; clamp(); render();
-      }
-    });
-    function up(e){ delete ptrs[e.pointerId]; lastDist = 0; lastMid = null; }
-    st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  }
-  window.__pickAvatarCrop = function(file, mo, q){
-    return new Promise(function(resolve, reject){
-      build();
-      maxOut = mo || 960; qual = q || 0.9;
-      onDone = resolve; onFail = reject;
-      urlObj = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function(){
-        imgObj = img; W = img.naturalWidth; H = img.naturalHeight;
-        if(!W || !H){ finish(null, new Error('bad image')); return; }
-        ov.style.display = 'flex';
-        setTheme('#FFFFFF');
-        Sw = st.clientWidth || window.innerWidth || 360;
-        Sh = st.clientHeight || ((window.innerHeight || 640) - 70);
-        var ph = panel.offsetHeight || 190;
-        D = Math.max(160, Math.floor(Math.min(Sw * 0.92, Sh - ph - 28)));
-        ccx = Sw / 2; ccy = (Sh - ph) / 2;
-        mask.style.width = D + 'px'; mask.style.height = D + 'px';
-        mask.style.left = ccx + 'px'; mask.style.top = ccy + 'px';
-        s0 = Math.max(Sw / W, Sh / H); z = 1; cx = Sw / 2; cy = Sh / 2;
-        tint = null; amt = 0.5;
-        im.src = urlObj;
-        clamp(); render();
-      };
-      img.onerror = function(){ finish(null, new Error('load failed')); };
-      img.src = urlObj;
-    });
-  };
-})();
-</script>
-<script id="phone-required-js">
-/* Telefon raqami shart: raqam to'liq bo'lmasa "Saqlash" bosilmaydi va ekranda ogohlantirish chiqadi */
-(function(){
-  var inp = document.getElementById('profile-edit-phone');
-  var btn = document.getElementById('profile-edit-save');
-  var warn = document.getElementById('pe-phone-warn');
-  if(!inp || !btn || !warn) return;
-  var last = '';
-  function update(){
-    var v = inp.value.trim();
-    var ok = (typeof normPhone === 'function') ? !!normPhone(v) : v.length >= 10;
-    var state = ok ? 'ok' : (v ? 'partial' : 'empty');
-    btn.classList.toggle('disabled', !ok);
-    btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
-    inp.classList.toggle('invalid', !ok);
-    warn.classList.toggle('show', !ok);
-    if(state !== last){
-      last = state;
-      if(state === 'empty') warn.textContent = "Telefon raqamini kiriting. Raqamsiz saqlab bo'lmaydi.";
-      else if(state === 'partial') warn.textContent = "Raqamni to'liq kiriting: +998 90 123 45 67";
-      else warn.textContent = '';
-    }
-  }
-  inp.addEventListener('input', update);
-  inp.addEventListener('change', update);
-  var row = document.getElementById('settings-profile-row');
-  if(row) row.addEventListener('click', function(){ setTimeout(update, 0); });
-  var acc = document.getElementById('row-account');
-  if(acc) acc.addEventListener('click', function(){ setTimeout(update, 0); });
-  update();
-})();
-</script>
-<script id="i18n-full-js">
-/* To'liq tarjima: o'zbekcha matnlarni tanlangan tilga almashtiradi (ru, en; boshqa tillar ruscha) */
-(function(){
-  if(window.__mchatI18nFull) return;
-  window.__mchatI18nFull = true;
-  var DATA = [["Akkaunt", "Аккаунт", "Account"], ["Akkauntni tanlang", "Выберите аккаунт", "Choose an account"], ["Bekor qilish", "Отмена", "Cancel"], ["Bildirishnomalar", "Уведомления", "Notifications"], ["Boshqa akkaunt qo'shish", "Добавить другой аккаунт", "Add another account"], ["Chiqish", "Выйти", "Log out"], ["Davom etib, siz M-CHAT'ning", "Продолжая, вы принимаете", "By continuing, you accept M-CHAT's"], ["Davom etish", "Продолжить", "Continue"], ["Davom etish uchun kiring", "Войдите, чтобы продолжить", "Sign in to continue"], ["Do'stlaringiz sizni shu raqam orqali topishi uchun kiriting", "Введите, чтобы друзья могли найти вас по этому номеру", "Enter it so friends can find you by this number"], ["Fon chat", "Фон чата", "Chat background"], ["Foydalanish shartlari va Maxfiylik siyosatiga rozilik bildirasiz", "Условия использования и Политику конфиденциальности M-CHAT", "Terms of Use and Privacy Policy"], ["Foydalanuvchi", "Пользователь", "User"], ["Google akkauntidan chiqish", "Выйти из аккаунта Google", "Sign out of Google account"], ["Google orqali kirish", "Войти через Google", "Sign in with Google"], ["HOLAT", "ИСТОРИЯ", "HISTORY"], ["Holat", "История", "History"], ["Ism", "Имя", "Name"], ["Katta", "Большой", "Large"], ["Keyinroq", "Позже", "Later"], ["Kichik", "Маленький", "Small"], ["Kod", "Код", "Code"], ["Kodni qayta yuborish", "Отправить код повторно", "Resend code"], ["Kodni tasdiqlang", "Подтвердите код", "Confirm the code"], ["Kontaktni tanlang", "Выберите контакт", "Choose a contact"], ["M-CHAT foydalanuvchisi", "Пользователь M-CHAT", "M-CHAT user"], ["M-CHAT ga davom etish uchun", "Чтобы продолжить в M-CHAT", "To continue to M-CHAT"], ["M-CHAT oboylari", "Обои M-CHAT", "M-CHAT wallpapers"], ["O'rta", "Средний", "Medium"], ["O'zingizning rasmingiz", "Ваше фото", "Your photo"], ["Oboy", "Обои", "Wallpaper"], ["Odam topilishi uchun u o'z raqamini", "Чтобы человека можно было найти, он должен сохранить свой номер в разделе", "For someone to be found, they must save their number in"], ["Oilangiz va do'stlaringiz bilan", "С семьёй и друзьями", "With family and friends"], ["Oldindan ko'rish", "Предпросмотр", "Preview"], ["Ovoz, tebranish", "Звук, вибрация", "Sound, vibration"], ["Profilni tahrirlash", "Редактировать профиль", "Edit profile"], ["QO'NG'IROQLAR", "ЗВОНКИ", "CALLS"], ["Qabul qilish", "Принять", "Accept"], ["Qidirish", "Поиск", "Search"], ["Qo'ng'iroq qilinmoqda...", "Вызов...", "Calling..."], ["Qo'ng'iroqlar", "Звонки", "Calls"], ["Rad etish", "Отклонить", "Decline"], ["Rasm tanlash", "Выбрать фото", "Choose photo"], ["Rossiya, Amerika, O'zbekiston...", "Россия, Америка, Узбекистан...", "Russia, America, Uzbekistan..."], ["SUHBATLAR", "ЧАТЫ", "CHATS"], ["Saqlash", "Сохранить", "Save"], ["Saqlash va ma'lumot", "Хранилище и данные", "Storage and data"], ["Server holatini tekshirish", "Проверить состояние сервера", "Check server status"], ["Shifrlash, zaxira nusxa", "Шифрование, резервная копия", "Encryption, backup"], ["Shrift o'lchami", "Размер шрифта", "Font size"], ["Siz", "Вы", "You"], ["Sozlamalar", "Настройки", "Settings"], ["Sozlamalar → Akkaunt", "Настройки → Аккаунт", "Settings → Account"], ["Standart holatga qaytarish", "Сбросить по умолчанию", "Reset to default"], ["Suhbatlar", "Чаты", "Chats"], ["Tanlangan rasm faqat shu suhbat uchun orqa fon bo'lib, shu qurilmada saqlanadi.", "Выбранное изображение станет фоном только этого чата и сохранится на этом устройстве.", "The selected image becomes the background for this chat only and is saved on this device."], ["Tarmoq, xotira", "Сеть, память", "Network, storage"], ["Tasdiqlash", "Подтвердить", "Confirm"], ["Tasdiqlash kodi Gmail manzilingizga yuborildi", "Код подтверждения отправлен на ваш адрес Gmail", "A confirmation code was sent to your Gmail address"], ["Telefon raqami", "Номер телефона", "Phone number"], ["Telefon raqami hozircha faqat shu qurilmada saqlanadi. Boshqa odamlar sizni shu raqam orqali topishi uchun umumiy serverga (Firestore) ulanish kerak — bu alohida qadam.", "Номер телефона пока хранится только на этом устройстве. Чтобы другие люди могли найти вас по номеру, нужно подключить общий сервер (Firestore) — это отдельный шаг.", "The phone number is currently stored only on this device. For others to find you by it, a shared server (Firestore) must be connected — that is a separate step."], ["Telefon raqami shart emas — Google akkauntingiz orqali kiring", "Номер телефона не обязателен — войдите через аккаунт Google", "A phone number is not required — sign in with your Google account"], ["Telefon raqamingiz", "Ваш номер телефона", "Your phone number"], ["Til", "Язык", "Language"], ["Xabarlar", "Сообщения", "Messages"], ["Xavfsizlik, telefon raqami", "Безопасность, номер телефона", "Security, phone number"], ["Yangi kontakt", "Новый контакт", "New contact"], ["Yordam", "Помощь", "Help"], ["Yordam markazi, aloqa", "Центр помощи, связь", "Help center, contact"], ["Yuborish uchun bosing", "Нажмите, чтобы отправить", "Tap to send"], ["bo'limida saqlagan bo'lishi kerak. Siz ham topilishingiz uchun o'z raqamingizni shu yerda saqlang. Raqam egaligi tekshirilmaydi: raqamni birinchi bo'lib saqlagan foydalanuvchiga biriktiriladi.", ". Чтобы вас тоже могли найти, сохраните свой номер там же. Принадлежность номера не проверяется: номер закрепляется за тем пользователем, который сохранил его первым.", ". To be found yourself, save your number there too. Number ownership is not verified: the number is assigned to the first user who saves it."], ["manziliga yuborildi", "— код отправлен", "— code sent"], ["online", "в сети", "online"], ["onlayn", "в сети", "online"], ["tez va xavfsiz muloqot", "быстрое и безопасное общение", "fast and secure messaging"], ["6 xonali kodni kiriting", "Введите 6-значный код", "Enter the 6-digit code"], ["@gmail.com bilan tugaydigan manzil kiriting", "Введите адрес, оканчивающийся на @gmail.com", "Enter an address ending in @gmail.com"], ["Ism bo'yicha qidirish", "Поиск по имени", "Search by name"], ["Gmail manzilingiz", "Ваш адрес Gmail", "Your Gmail address"], ["Ismingiz", "Ваше имя", "Your name"], ["Xabar yozing", "Напишите сообщение", "Type a message"], ["Hozircha suhbat yo'q. Pastdagi yangi suhbat tugmasi orqali do'stingizni telefon raqami bilan toping.", "Пока нет чатов. Найдите друга по номеру телефона с помощью кнопки нового чата внизу.", "No chats yet. Use the new chat button below to find a friend by phone number."], ["Hozircha qo'ng'iroqlar yo'q", "Пока нет звонков", "No calls yet"], ["· video", "· видео", "· video"], ["oxirgi marta bugun ko'rilgan", "был(а) в сети сегодня", "last seen today"], ["⏳ Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o'chadi (rasm va videolar ham).", "⏳ Сообщения и голосовые сообщения автоматически удаляются через 24 часа (фото и видео тоже).", "⏳ Messages and voice messages are deleted automatically after 24 hours (photos and videos too)."], ["Bu brauzer ovoz yozishni qo'llamaydi", "Этот браузер не поддерживает запись голоса", "This browser does not support voice recording"], ["Mikrofonga ruxsat berilmadi", "Нет доступа к микрофону", "Microphone access denied"], ["Ovoz yozish bu qurilmada ishlamaydi", "Запись голоса не работает на этом устройстве", "Voice recording does not work on this device"], ["Ovozli xabar juda uzun, qisqaroq yozing", "Голосовое сообщение слишком длинное, запишите короче", "Voice message is too long, record a shorter one"], ["bo'sh javob", "пустой ответ", ""], ["CORS: turnix.io ruxsat bermadi", "CORS: turnix.io не разрешил запрос", ""], ["turnix.io ochilmadi (tarmoq)", "turnix.io не открылся (сеть)", ""], ["Video qo'ng'iroq", "Видеозвонок", "Video call"], ["Ovozli qo'ng'iroq", "Голосовой звонок", "Voice call"], ["Ovoz chiqmasa, ekranga bir marta bosing", "Если нет звука, коснитесь экрана один раз", "If there is no sound, tap the screen once"], ["Ulanish uzildi (internet yoki tarmoq muammosi)", "Соединение потеряно (проблема с интернетом или сетью)", "Connection lost (internet or network problem)"], ["Aloqa zaif...", "Слабая связь...", "Weak connection..."], ["Aloqa uzildi", "Связь прервана", "Connection lost"], ["Mikrofon qayta ulandi. Gapirib ko'ring", "Микрофон снова подключён. Попробуйте говорить", "Microphone reconnected. Try speaking"], ["mikrofon yo'q", "микрофона нет", "no microphone"], ["· TURN yo'q", "· TURN нет", ""], ["· xato", "· ошибка", ""], ["Tarmoq:", "Сеть:", ""], ["Ulanib bo'lmadi: tarmoq (TURN server) muammosi. Boshqa internet (Wi-Fi/4G) bilan urinib ko'ring.", "Не удалось подключиться: проблема сети (TURN-сервер). Попробуйте другой интернет (Wi-Fi/4G).", "Could not connect: network (TURN server) problem. Try another connection (Wi-Fi/4G)."], ["Siz allaqachon qo'ng'iroqdasiz", "Вы уже в разговоре", "You are already on a call"], ["Qo'ng'iroq uchun Google bilan kiring va internetga ulaning", "Для звонка войдите через Google и подключитесь к интернету", "To call, sign in with Google and connect to the internet"], ["Bu brauzer qo'ng'iroqni qo'llamaydi", "Этот браузер не поддерживает звонки", "This browser does not support calls"], ["Kamera/mikrofonga ruxsat berilmadi", "Нет доступа к камере/микрофону", "Camera/microphone access denied"], ["Qo'ng'iroq rad etildi", "Звонок отклонён", "Call declined"], ["Qo'ng'iroq tugadi", "Звонок завершён", "Call ended"], ["Javob berilmadi", "Нет ответа", "No answer"], ["Server qoidalari (Rules) yangilanmagan. firestore-rules.txt ni Firebase'ga joylang.", "Правила сервера (Rules) не обновлены. Вставьте firestore-rules.txt в Firebase.", ""], ["Qo'ng'iroqni boshlab bo'lmadi", "Не удалось начать звонок", "Could not start the call"], ["Kiruvchi video qo'ng'iroq...", "Входящий видеозвонок...", "Incoming video call..."], ["Kiruvchi ovozli qo'ng'iroq...", "Входящий голосовой звонок...", "Incoming voice call..."], ["Qo'ng'iroq bekor qilindi", "Звонок отменён", "Call cancelled"], ["Qo'ng'iroqqa javob berilmadi", "На звонок не ответили", "The call was not answered"], ["Qo'ng'iroqni ulab bo'lmadi", "Не удалось соединить звонок", "Could not connect the call"], ["Tashxis qatori yoqildi", "Строка диагностики включена", "Diagnostics line on"], ["Tashxis qatori o'chirildi", "Строка диагностики выключена", "Diagnostics line off"], ["Mikrofon yoqildi", "Микрофон включён", "Microphone on"], ["Mikrofon o'chirildi", "Микрофон выключен", "Microphone off"], ["Kamera yoqildi", "Камера включена", "Camera on"], ["Kamera o'chirildi", "Камера выключена", "Camera off"], ["Suhbatdosh ovozi yoqildi", "Звук собеседника включён", "Speaker audio on"], ["Suhbatdosh ovozi o'chirildi", "Звук собеседника выключен", "Speaker audio off"], ["Kamerani almashtirib bo'lmadi", "Не удалось переключить камеру", "Could not switch the camera"], ["Qatnashuvchi qo'shish hali mavjud emas", "Добавление участника пока недоступно", "Adding a participant is not available yet"], ["Effektlar hali mavjud emas", "Эффекты пока недоступны", "Effects are not available yet"], ["Qo'shimcha sozlamalar hali mavjud emas", "Дополнительные настройки пока недоступны", "More settings are not available yet"], ["Rasmni o’zgartirish", "Изменить фото", "Change photo"], ["Profil surati yangilandi", "Фото профиля обновлено", "Profile photo updated"], ["Rasmni saqlab bo'lmadi", "Не удалось сохранить фото", "Could not save the photo"], ["Xush kelibsiz,", "Добро пожаловать,", "Welcome,"], ["Internet aloqasi yo'q. Qayta urinib ko'ring", "Нет подключения к интернету. Попробуйте ещё раз", "No internet connection. Try again"], ["Bu manzil Firebase'da ruxsat etilmagan (Authorized domains)", "Этот адрес не разрешён в Firebase (Authorized domains)", ""], ["Kirishda xatolik:", "Ошибка входа:", "Sign-in error:"], ["noma'lum xato", "неизвестная ошибка", "unknown error"], ["Profil saqlandi, raqamingiz bo'yicha topilasiz", "Профиль сохранён, вас можно найти по номеру", "Profile saved, you can be found by your number"], ["Profil saqlandi. Raqam boshqa foydalanuvchiga biriktirilgan yoki server sozlanmagan", "Профиль сохранён. Номер закреплён за другим пользователем или сервер не настроен", "Profile saved. The number belongs to another user or the server is not set up"], ["Profil saqlandi. Raqamni serverga yuborib bo'lmadi", "Профиль сохранён. Не удалось отправить номер на сервер", "Profile saved. Could not send the number to the server"], ["Profil saqlandi", "Профиль сохранён", "Profile saved"], ["Xabarlar va ovozli xabarlar serverda saqlanadi va 24 soatdan keyin avtomatik o'chib ketadi. Zaxira nusxada faqat suhbatlar ro'yxati saqlanadi.", "Сообщения и голосовые сообщения хранятся на сервере и автоматически удаляются через 24 часа. В резервной копии сохраняется только список чатов.", "Messages and voice messages are stored on the server and deleted automatically after 24 hours. A backup contains only the chat list."], ["Zaxira nusxa olish (.json yuklab olish)", "Создать резервную копию (скачать .json)", "Create backup (download .json)"], ["Zaxiradan tiklash", "Восстановить из копии", "Restore from backup"], ["Zaxira nusxa yuklandi", "Резервная копия загружена", "Backup downloaded"], ["Zaxiradan tiklandi", "Восстановлено из копии", "Restored from backup"], ["Fayl noto'g'ri formatda", "Неверный формат файла", "Invalid file format"], ["Push bildirishnomalar", "Push-уведомления", "Push notifications"], ["Yoqilsa, brauzer ruxsat so'raydi. Telefon bloklangan yoki ilova yopiq bo'lsa ham, yangi xabar va qo'ng'iroq bildirishnomasi chiqadi.", "При включении браузер запросит разрешение. Уведомления о новых сообщениях и звонках будут приходить, даже если телефон заблокирован или приложение закрыто.", "When enabled, the browser will ask for permission. New message and call notifications will appear even if the phone is locked or the app is closed."], ["Ilova turi", "Тип приложения", "App type"], ["Android token (FCM)", "Android-токен (FCM)", ""], ["Sinov xabari yuborish (o'zimga)", "Отправить тестовое сообщение (себе)", "Send a test message (to myself)"], ["Sinov qo'ng'irog'i (10 soniyadan keyin)", "Тестовый звонок (через 10 секунд)", "Test call (in 10 seconds)"], ["Android ilova", "Приложение Android", "Android app"], ["Brauzer", "Браузер", "Browser"], ["Ovoz", "Звук", "Sound"], ["Tebranish", "Вибрация", "Vibration"], ["❌ Google bilan kirilmagan.", "❌ Вход через Google не выполнен.", ""], [", Google yoqilgan", ", Google включён", ""], [", Google YOQ", ", Google НЕТ", ""], ["1/2: serverga ulanish tekshirilmoqda...", "1/2: проверка подключения к серверу...", ""], ["Server ochiladi, lekin brauzer javobni o'qishga ruxsat bermadi (CORS). Worker kodi eski bo'lishi mumkin: yangi worker.js ni Deploy qiling.", "Сервер открывается, но браузер не разрешил прочитать ответ (CORS). Возможно, код Worker устарел: выполните Deploy нового worker.js.", ""], ["Server umuman ochilmayapti (tarmoq yoki DNS). Boshqa internet (Wi-Fi/4G) bilan yoki VPN bilan urinib ko'ring.", "Сервер вообще не открывается (сеть или DNS). Попробуйте другой интернет (Wi-Fi/4G) или VPN.", ""], ["❌ Serverga ulanib bo'lmadi.", "❌ Не удалось подключиться к серверу.", ""], ["Server: ochiq (v", "Сервер: доступен (v", ""], [", FCM kaliti:", ", ключ FCM:", ""], ["bor", "есть", ""], ["YO'Q", "НЕТ", ""], ["yo'q", "нет", ""], ["eski", "старая", ""], ["Worker kodi eski. Yangi worker.js ni Cloudflare'da Deploy qiling (v8 bo'lishi kerak).", "Код Worker устарел. Выполните Deploy нового worker.js в Cloudflare (должна быть v8).", ""], ["Cloudflare Worker'da FCM_SERVICE_ACCOUNT secret yo'q yoki noto'g'ri nomlangan.", "В Cloudflare Worker нет секрета FCM_SERVICE_ACCOUNT или он назван неверно.", ""], ["2/2: sinov yuborilmoqda...", "2/2: отправка теста...", ""], ["Sinov xabari", "Тестовое сообщение", "Test message"], ["2/2: Telefonni hoziroq BLOKLANG va 10–15 soniya kuting: to'liq ekranli qo'ng'iroq chiqishi kerak.", "2/2: Прямо сейчас ЗАБЛОКИРУЙТЕ телефон и подождите 10–15 секунд: должен появиться полноэкранный звонок.", ""], ["Barcha yo'llar (POST, GET) javob bermadi. Tarmoq tekshiruvi:", "Все пути (POST, GET) не ответили. Проверка сети:", ""], ["📨 Qo'shimcha usul (rasm so'rovi) yuborildi:", "📨 Отправлен дополнительный способ (запрос изображения):", ""], ["telefonni bloklang va 10–15 soniya kuting", "заблокируйте телефон и подождите 10–15 секунд", ""], ["10 soniya ichida bildirishnoma panelini tekshiring", "в течение 10 секунд проверьте панель уведомлений", ""], ["Kelsa, ilova ishlaydi.", "Если придёт — приложение работает.", ""], ["Skrinshot yuboring.", "Отправьте скриншот.", ""], ["· yo'l:", "· путь:", ""], ["Token serverda:", "Токен на сервере:", ""], ["✅ Yuborish rejalashtirildi. Telefonni hoziroq BLOKLANG va 10–15 soniya kuting: to'liq ekranli qo'ng'iroq chiqishi kerak.", "✅ Отправка запланирована. Прямо сейчас ЗАБЛОКИРУЙТЕ телефон и подождите 10–15 секунд: должен появиться полноэкранный звонок.", ""], ["✅ Yuborildi (", "✅ Отправлено (", ""], ["brauzer push", "push браузера", ""], ["). Bildirishnoma panelini tekshiring.", "). Проверьте панель уведомлений.", ""], ["❌ Server sizning telefoningiz tokenini topmadi.", "❌ Сервер не нашёл токен вашего телефона.", ""], ["Ilovani to'liq yopib qayta oching va Google bilan kirganingizni tekshiring.", "Полностью закройте и снова откройте приложение и убедитесь, что вы вошли через Google.", ""], ["❌ FCM xatosi:", "❌ Ошибка FCM:", ""], ["❌ Xato:", "❌ Ошибка:", ""], ["❌ Kutilmagan xato:", "❌ Непредвиденная ошибка:", ""], ["Brauzer push bildirishnomani qo'llamaydi", "Браузер не поддерживает push-уведомления", "The browser does not support push notifications"], ["Hozirda M-CHAT shu qurilmada taxminan", "Сейчас M-CHAT занимает на этом устройстве примерно", "M-CHAT currently uses about"], ["xotira ishlatmoqda (xabarlar, profil, sozlamalar).", "памяти (сообщения, профиль, настройки).", "of storage on this device (messages, profile, settings)."], ["Barcha ma'lumotlarni tozalash", "Очистить все данные", "Clear all data"], ["Haqiqatan barcha xabar va sozlamalarni o'chirmoqchimisiz?", "Вы действительно хотите удалить все сообщения и настройки?", "Do you really want to delete all messages and settings?"], ["M-CHAT nima?", "Что такое M-CHAT?", "What is M-CHAT?"], ["WhatsApp uslubidagi, Google orqali kiriladigan suhbat ilovasi prototipi.", "Прототип чат-приложения в стиле WhatsApp со входом через Google.", "A WhatsApp-style chat app prototype with Google sign-in."], ["Xabarlarim qayerda saqlanadi?", "Где хранятся мои сообщения?", "Where are my messages stored?"], ["Faqat shu qurilmaning brauzer xotirasida. Boshqa qurilmaga o'tmaydi.", "Только в памяти браузера этого устройства. На другое устройство не переносятся.", "Only in this device's browser storage. They do not transfer to another device."], ["Meni telefon raqamim orqali topishlari mumkinmi?", "Могут ли меня найти по номеру телефона?", "Can people find me by my phone number?"], ["Hozircha yo'q — bu uchun umumiy server (Firestore) ulanishi kerak. Raqamingiz hozircha faqat shu qurilmada saqlanadi.", "Пока нет — для этого нужно подключить общий сервер (Firestore). Ваш номер пока хранится только на этом устройстве.", "Not yet — a shared server (Firestore) must be connected for that. Your number is currently stored only on this device."], ["Zaxira nusxa qanday olinadi?", "Как сделать резервную копию?", "How do I make a backup?"], ["Sozlamalar → Xabarlar → \"Zaxira nusxa olish\".", "Настройки → Сообщения → «Создать резервную копию».", "Settings → Messages → \"Create backup\"."], ["Tasdiqlandi ✅", "Подтверждено ✅", "Confirmed ✅"], ["Kod qayta yuborildi (gmail.com)", "Код отправлен повторно (gmail.com)", "Code resent (gmail.com)"], ["M-CHAT standart oboyi", "Стандартные обои M-CHAT", "M-CHAT default wallpaper"], ["Xotira to'lgan, oboy saqlanmadi", "Память заполнена, обои не сохранены", "Storage is full, wallpaper not saved"], ["Oboy o'rnatildi", "Обои установлены", "Wallpaper set"], ["Rasmni o'qib bo'lmadi", "Не удалось прочитать изображение", "Could not read the image"], ["Standart oboyga qaytarildi", "Возвращены стандартные обои", "Default wallpaper restored"], ["Shrift o'lchami o'zgartirildi", "Размер шрифта изменён", "Font size changed"], ["Firestore qoidalari (Rules) nashr qilinmagan yoki noto'g'ri. Firebase → Firestore Database → «Правила» ga firestore-rules.txt matnini qo'yib «Опубликовать» bosing.", "Правила Firestore (Rules) не опубликованы или неверны. В Firebase → Firestore Database → «Правила» вставьте текст firestore-rules.txt и нажмите «Опубликовать».", ""], ["Firestore'ga ulanib bo'lmadi: internet yo'q yoki baza hali yaratilmagan («Создать базу данных»).", "Не удалось подключиться к Firestore: нет интернета или база ещё не создана («Создать базу данных»).", ""], ["Firestore bazasi yaratilmagan. Firebase → Firestore Database → «Создать базу данных».", "База Firestore не создана. Firebase → Firestore Database → «Создать базу данных».", ""], ["Server xatosi", "Ошибка сервера", "Server error"], ["Internetni tekshirib, qayta urinib ko'ring.", "Проверьте интернет и попробуйте снова.", "Check your internet and try again."], ["Avval Google bilan kiring va internetga ulaning", "Сначала войдите через Google и подключитесь к интернету", "First sign in with Google and connect to the internet"], ["Kontaktlaringiz orasida hali M-CHAT foydalanuvchisi yo'q", "Среди ваших контактов пока нет пользователей M-CHAT", "None of your contacts use M-CHAT yet"], ["Sizning raqamingiz serverda yo'q, shuning uchun boshqalar sizni topa olmaydi.", "Вашего номера нет на сервере, поэтому другие не могут вас найти.", "Your number is not on the server, so others cannot find you."], ["Raqamni kiritish", "Ввести номер", "Enter number"], ["Telefon kontaktlarini tekshirish", "Проверить контакты телефона", "Check phone contacts"], ["Kontaktlaringiz orasidan M-CHAT ishlatadiganlarni topadi. Ochilgan oynada hammasini belgilang.", "Находит среди ваших контактов тех, кто пользуется M-CHAT. В открывшемся окне отметьте все.", "Finds contacts who use M-CHAT. Select all in the window that opens."], ["Tez-tez muloqot qilasiz", "Часто общаетесь", "Frequent contacts"], ["M-CHAT kontaktlari", "Контакты M-CHAT", "M-CHAT contacts"], ["M-CHAT foydalanuvchilari", "Пользователи M-CHAT", "M-CHAT users"], ["Kontaktlar tekshirilmoqda...", "Проверка контактов...", "Checking contacts..."], ["Bu brauzer telefon kontaktlarini o'qishni qo'llamaydi. Android'da Chrome orqali oching yoki «Yangi kontakt» orqali raqam bilan qidiring.", "Этот браузер не поддерживает чтение контактов телефона. Откройте в Chrome на Android или найдите по номеру через «Новый контакт».", "This browser cannot read phone contacts. Open it in Chrome on Android or search by number via \"New contact\"."], ["Server qoidalari (Firestore Rules) yangilanmagan yoki xato bor.", "Правила сервера (Firestore Rules) не обновлены или содержат ошибку.", ""], ["Hali kontaktlar tekshirilmagan. Yuqoridagi tugmani bosing.", "Контакты ещё не проверялись. Нажмите кнопку выше.", "Contacts have not been checked yet. Tap the button above."], ["Kontaktlaringiz orasida hali M-CHAT foydalanuvchisi topilmadi.", "Среди ваших контактов пока не найдено пользователей M-CHAT.", "No M-CHAT users found among your contacts yet."], ["Raqamni to'liq kiriting, masalan +998 90 123 45 67", "Введите номер полностью, например +998 90 123 45 67", "Enter the full number, e.g. +998 90 123 45 67"], ["Qidirish uchun Google bilan kirgan va internetga ulangan bo'lishingiz kerak. Pastdagi «Server holatini tekshirish» ni bosing.", "Для поиска нужно войти через Google и быть подключённым к интернету. Нажмите «Проверить состояние сервера» внизу.", ""], ["Bu raqam M-CHAT'da topilmadi. Odatda sabab: do'stingiz raqamini hali kiritmagan. U ilovani oxirgi versiyaga yangilab, Sozlamalar → Akkaunt bo'limida raqamini «Saqlash» bosishi kerak. Pastdagi «Server holatini tekshirish» ham yordam beradi.", "Этот номер не найден в M-CHAT. Обычно причина: друг ещё не ввёл свой номер. Ему нужно обновить приложение до последней версии и в разделе Настройки → Аккаунт нажать «Сохранить» рядом с номером. Также поможет «Проверить состояние сервера» внизу.", ""], ["Bu sizning raqamingiz.", "Это ваш номер.", "This is your number."], ["Foydalanuvchi profili topilmadi.", "Профиль пользователя не найден.", "User profile not found."], ["Google bilan kirilgan", "Вход через Google выполнен", ""], ["Google bilan kirilmagan. Sozlamalar → Chiqish, so'ng qayta kiring.", "Вход через Google не выполнен. Настройки → Выйти, затем войдите снова.", ""], ["Firestore moduli yuklangan", "Модуль Firestore загружен", ""], ["Firestore moduli yuklanmadi. Ilovani to'liq yopib qayta oching (yangi versiya yuklanishi kerak).", "Модуль Firestore не загрузился. Полностью закройте и снова откройте приложение (должна загрузиться новая версия).", ""], ["Serverga yozish ishlayapti", "Запись на сервер работает", ""], ["Raqamingiz kiritilmagan. Sozlamalar → Akkaunt bo'limida raqamni yozib «Saqlash» bosing.", "Ваш номер не введён. В разделе Настройки → Аккаунт введите номер и нажмите «Сохранить».", ""], ["Raqamingiz serverda saqlangan:", "Ваш номер сохранён на сервере:", ""], ["Raqam saqlanmadi: u boshqa foydalanuvchiga biriktirilgan.", "Номер не сохранён: он закреплён за другим пользователем.", ""], ["(faqat siz). Do'stingiz ham Google bilan kirib, ilovani yangilashi kerak.", "(только вы). Вашему другу тоже нужно войти через Google и обновить приложение.", ""], ["Raqamni to'liq kiriting: +998 90 123 45 67", "Введите номер полностью: +998 90 123 45 67", "Enter the full number: +998 90 123 45 67"], ["Raqamingiz saqlandi, endi sizni topishlari mumkin", "Ваш номер сохранён, теперь вас могут найти", "Your number is saved, people can now find you"], ["Raqam band yoki server qoidalari sozlanmagan", "Номер занят или правила сервера не настроены", ""], ["Raqamni serverga yuborib bo'lmadi. «Yangi kontakt» → «Server holatini tekshirish»", "Не удалось отправить номер на сервер. «Новый контакт» → «Проверить состояние сервера»", ""], ["kontaktlarga qo'shildi", "добавлен(а) в контакты", "added to contacts"], ["Qo'shish", "Добавить", "Add"], ["⚠️ Fayl mavjud emas", "⚠️ Файл не существует", "⚠️ File does not exist"], ["🗑 Fayl muddati tugagan (24 soat)", "🗑 Срок хранения файла истёк (24 часа)", "🗑 File expired (24 hours)"], ["⚠️ Yuklanmadi:", "⚠️ Не загружено:", "⚠️ Failed to load:"], ["· qayta urinish uchun bosing", "· нажмите, чтобы повторить", "· tap to retry"], ["⏳ yuklanmoqda...", "⏳ загрузка...", "⏳ loading..."], ["rasm", "фото", "photo"], ["tarmoq/CORS (", "сеть/CORS (", ""], ["ruxsat yo'q (Firebase Rules yangilanmagan)", "нет доступа (Firebase Rules не обновлены)", ""], ["baza yo'q", "базы нет", ""], ["buzilgan fayl", "повреждённый файл", ""], ["Rasm yuklanmoqda...", "Загрузка фото...", "Loading photo..."], ["Rasmni yuklab bo'lmadi:", "Не удалось загрузить фото:", "Could not load the photo:"], ["muddati tugagan", "срок истёк", "expired"], ["Fayl muddati tugagan", "Срок хранения файла истёк", "File expired"], ["Videoni yuklab bo'lmadi:", "Не удалось загрузить видео:", "Could not load the video:"], ["⬇ Saqlash", "⬇ Сохранить", "⬇ Save"], ["o'qib bo'lmadi", "не удалось прочитать", "could not read"], ["rasm juda katta", "фото слишком большое", "photo is too large"], ["rasm formati qo'llanmaydi", "формат фото не поддерживается", "photo format not supported"], ["📷 Rasm", "📷 Фото", "📷 Photo"], ["Firebase Rules yangilanmagan", "Firebase Rules не обновлены", ""], ["Yuborib bo'lmadi:", "Не удалось отправить:", "Could not send:"], ["brauzer videoni siqishni qo'llamaydi", "браузер не поддерживает сжатие видео", "browser does not support video compression"], ["video ochilmadi", "видео не открылось", "video failed to open"], ["davomiyligi noma'lum", "длительность неизвестна", "duration unknown"], ["video 75 soniyadan oshmasin", "видео не должно быть длиннее 75 секунд", "video must not exceed 75 seconds"], ["webm qo'llanmaydi", "webm не поддерживается", "webm not supported"], ["yozib bo'lmadi", "не удалось записать", "could not record"], ["vaqt tugadi", "время вышло", "time is up"], ["video 80 MB dan oshmasin", "видео не должно превышать 80 МБ", "video must not exceed 80 MB"], ["Video tayyorlanmoqda... 0%", "Подготовка видео... 0%", "Preparing video... 0%"], ["Video tayyorlanmoqda...", "Подготовка видео...", "Preparing video..."], ["video siqib bo'lmadi", "не удалось сжать видео", "could not compress the video"], ["video juda katta (siqilgandan keyin ham 5 MB dan oshdi)", "видео слишком большое (даже после сжатия больше 5 МБ)", "video is too large (still over 5 MB after compression)"], ["🎥 Video", "🎥 Видео", "🎥 Video"], ["tarmoq xatosi", "ошибка сети", "network error"], ["Avval Google bilan kiring", "Сначала войдите через Google", "Sign in with Google first"], ["Faqat rasm yoki video yuborish mumkin", "Можно отправлять только фото или видео", "Only photos or videos can be sent"], ["Bu brauzer push bildirishnomani qo'llamaydi", "Этот браузер не поддерживает push-уведомления", "This browser does not support push notifications"], ["Bildirishnoma ruxsati berilmadi", "Разрешение на уведомления не выдано", "Notification permission denied"], ["Bildirishnomalar yoqildi", "Уведомления включены", "Notifications enabled"], ["Bildirishnomani yoqib bo'lmadi:", "Не удалось включить уведомления:", "Could not enable notifications:"], ["Bildirishnomalarni yoqish", "Включить уведомления", "Enable notifications"], ["Telefon bloklanganda ham xabar va qo'ng'iroqlar kelishi uchun shu yerni bosing.", "Нажмите здесь, чтобы сообщения и звонки приходили, даже когда телефон заблокирован.", "Tap here to receive messages and calls even when the phone is locked."], ["Xabar yuborish uchun Google bilan kiring va internetga ulaning", "Чтобы отправлять сообщения, войдите через Google и подключитесь к интернету", "To send messages, sign in with Google and connect to the internet"], ["🎤 Ovozli xabar", "🎤 Голосовое сообщение", "🎤 Voice message"], ["Xabarlar yo'q", "Нет сообщений", "No messages"], ["Yangi xabar", "Новое сообщение", "New message"], ["Kecha", "Вчера", "Yesterday"], ["BUGUN", "СЕГОДНЯ", "TODAY"], ["Kunduzi", "Днём", "Day"], ["Kechasi", "Ночью", "Night"], ["Qidirilmoqda...", "Поиск...", "Searching..."], ["Tekshirilmoqda...", "Проверка...", "Checking..."], ["Ulanmoqda...", "Соединение...", "Connecting..."], ["Rossiya", "Россия", "Russia"], ["Amerika", "Америка", "America"], ["O'zbekiston", "Узбекистан", "Uzbekistan"], ["Tojikiston", "Таджикистан", "Tajikistan"], ["Qozog'iston", "Казахстан", "Kazakhstan"], ["Qirg'iziston", "Кыргызстан", "Kyrgyzstan"], ["Turkmaniston", "Туркменистан", "Turkmenistan"], ["Orqa fonni almashtirish", "Сменить фон", "Change background"], ["Orqa fon yangilandi", "Фон обновлён", "Background updated"], ["Telefon raqami nima uchun kerak?", "Для чего нужен номер телефона?", "Why is a phone number needed?"], ["Raqam shart. Do'stlaringiz sizni aynan shu raqam orqali qidirib topadi; raqam bo'lmasa, ular sizni topa olmaydi.", "Номер обязателен. Друзья находят вас именно по этому номеру; без номера они не смогут вас найти.", "A number is required. Friends find you by exactly this number; without it they cannot find you."], ["Rasmni joylashtiring", "Расположите фото", "Position your photo"], ["Tayyor", "Готово", "Done"], ["Rasmni suring va kattalashtiring", "Перемещайте и увеличивайте фото", "Drag and zoom the photo"], ["Telefon raqamini kiriting. Raqamsiz saqlab bo'lmaydi.", "Введите номер телефона. Без номера сохранить нельзя.", "Enter your phone number. You cannot save without it."], ["Rang kuchi", "Сила цвета", "Color strength"], ["Rangsiz", "Без цвета", "No color"], ["Rang tanlash", "Выбрать цвет", "Pick a color"], ["Chiqish uchun yana bir marta bosing", "Нажмите ещё раз для выхода", "Press again to exit"], ["Google paneli:", "Панель Google:", "Google panel:"], ["panel chiqmadi", "панель не появилась", "panel did not appear"], ["ko‘rsatilmadi", "не показана", "not shown"], ["o‘tkazib yuborildi", "пропущена", "skipped"]];
-  var RU = {}, EN = {};
-  function norm(s){ return String(s).replace(/\s+/g, ' ').trim(); }
-  DATA.forEach(function(r){ var k = norm(r[0]); RU[k] = r[1]; if(r[2]) EN[k] = r[2]; });
-  var keys = Object.keys(RU).sort(function(a, b){ return b.length - a.length; });
-  function esc(s){ return s.replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&'); }
-  var LET = "\\p{L}'\u2019\u02BB\u2018";
-  var isL = /\p{L}/u;
-  var BIG = new RegExp(keys.map(function(k){
-    var pre = isL.test(k.charAt(0)) ? '(?<![' + LET + '])' : '';
-    var post = isL.test(k.charAt(k.length - 1)) ? '(?![' + LET + '])' : '';
-    return pre + esc(k).replace(/ /g, '\\s+') + post;
-  }).join('|'), 'gu');
-  function lookup(m, lg){
-    var k = norm(m);
-    if(lg === 'en' && EN[k]) return EN[k];
-    return RU[k] !== undefined ? RU[k] : m;
-  }
-  var RULES = {
-    ru: [
-      [/(\d+) ta M-CHAT foydalanuvchisi topildi/g, '\u041d\u0430\u0439\u0434\u0435\u043d\u043e \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439 M-CHAT: $1'],
-      [/(\d+) ta kontakt\b/g, '\u041a\u043e\u043d\u0442\u0430\u043a\u0442\u043e\u0432: $1'],
-      [/Serverda (\d+) ta foydalanuvchi bor/g, '\u041d\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0435 \u043f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u0435\u0439: $1'],
-      [/^Bugun, /, '\u0421\u0435\u0433\u043e\u0434\u043d\u044f, '],
-      [/^Kecha, /, '\u0412\u0447\u0435\u0440\u0430, ']
-    ],
-    en: [
-      [/(\d+) ta M-CHAT foydalanuvchisi topildi/g, 'M-CHAT users found: $1'],
-      [/(\d+) ta kontakt\b/g, 'Contacts: $1'],
-      [/Serverda (\d+) ta foydalanuvchi bor/g, 'Users on server: $1'],
-      [/^Bugun, /, 'Today, '],
-      [/^Kecha, /, 'Yesterday, ']
-    ]
-  };
-  var PREV = {'\ud83d\udcf7 Rasm':1, '\ud83c\udfa5 Video':1, '\ud83c\udfa4 Ovozli xabar':1, 'Yangi xabar':1};
-  var WL = {'Foydalanuvchi':1, 'M-CHAT foydalanuvchisi':1};
-  function tx(s, mode, lg){
-    if(mode === 'skip' || !/[A-Za-z]/.test(s)) return s;
-    var rules = RULES[lg === 'en' ? 'en' : 'ru'];
-    if(mode === 'user'){ var k = norm(s); return WL[k] ? lookup(k, lg) : s; }
-    if(mode === 'preview'){
-      var pre = '', rest = s;
-      if(/^Siz: /.test(rest)){ pre = (lg === 'en') ? 'You: ' : '\u0412\u044b: '; rest = rest.slice(5); }
-      var kk = norm(rest);
-      return pre + (PREV[kk] ? lookup(kk, lg) : rest);
-    }
-    var out = s;
-    for(var i = 0; i < rules.length; i++) out = out.replace(rules[i][0], rules[i][1]);
-    return out.replace(BIG, function(m){ return lookup(m, lg); });
-  }
-  var USER_SEL = '.chat-name,.call-name,.chat-header-name,.av-name,.nc-name,.st-cname,.st-cn,#st-v-name,.settings-name';
-  var SKIP_SEL = '.bubble-text,[contenteditable="true"]';
-  function modeFor(n){
-    var el = n.nodeType === 3 ? n.parentElement : n;
-    if(!el) return 'skip';
-    var t = el.tagName;
-    if(t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA' || t === 'NOSCRIPT') return 'skip';
-    if(el.closest(SKIP_SEL)) return 'skip';
-    if(el.closest('.chat-msg')) return 'preview';
-    if(el.closest(USER_SEL)) return 'user';
-    return 'normal';
-  }
-  function lang(){
-    try{ return (typeof curLang === 'function' ? curLang() : localStorage.getItem('mchat_lang')) || 'uz'; }
-    catch(e){ return 'uz'; }
-  }
-  var textRec = new WeakMap(), attrRec = new WeakMap();
-  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
-  function doText(n, lg){
-    var cur = n.nodeValue, rec = textRec.get(n);
-    var orig = (rec && rec.shown === cur) ? rec.orig : cur;
-    var out = (lg === 'uz') ? orig : tx(orig, modeFor(n), lg);
-    if(out !== cur) n.nodeValue = out;
-    textRec.set(n, {orig: orig, shown: out});
-  }
-  function doAttr(el, a, lg){
-    var cur = el.getAttribute(a);
-    if(cur === null) return;
-    var recs = attrRec.get(el);
-    if(!recs){ recs = {}; attrRec.set(el, recs); }
-    var rec = recs[a];
-    var orig = (rec && rec.shown === cur) ? rec.orig : cur;
-    var out = (lg === 'uz') ? orig : tx(orig, modeFor(el), lg);
-    if(out !== cur) el.setAttribute(a, out);
-    recs[a] = {orig: orig, shown: out};
-  }
-  function attrsOf(el, lg){
-    for(var i = 0; i < ATTRS.length; i++) if(el.hasAttribute(ATTRS[i])) doAttr(el, ATTRS[i], lg);
-  }
-  function walk(root, lg){
-    if(root.nodeType === 3){ doText(root, lg); return; }
-    if(root.nodeType !== 1) return;
-    var rt = root.tagName;
-    if(rt === 'SCRIPT' || rt === 'STYLE') return;
-    attrsOf(root, lg);
-    var tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
-      acceptNode: function(n){
-        if(n.nodeType === 1 && (n.tagName === 'SCRIPT' || n.tagName === 'STYLE')) return NodeFilter.FILTER_REJECT;
-        return NodeFilter.FILTER_ACCEPT;
-      }
-    });
-    var n;
-    while((n = tw.nextNode())){
-      if(n.nodeType === 3) doText(n, lg); else attrsOf(n, lg);
-    }
-  }
-  function apply(){ try{ walk(document.body, lang()); }catch(e){} }
-  var mo = new MutationObserver(function(muts){
-    var lg = lang();
-    if(lg === 'uz') return;
-    for(var i = 0; i < muts.length; i++){
-      var m = muts[i];
-      if(m.type === 'childList'){ for(var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j], lg); }
-      else if(m.type === 'characterData') doText(m.target, lg);
-      else if(m.type === 'attributes') doAttr(m.target, m.attributeName, lg);
-    }
-  });
-  mo.observe(document.body, {childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS});
-  var _al = window.applyLang;
-  if(typeof _al === 'function'){
-    window.applyLang = function(){ var r = _al.apply(this, arguments); apply(); return r; };
-  }
-  window.__mchatTx = function(s, lg){ return tx(s, 'normal', lg || lang()); };
-  apply();
-})();
 </script>
 </body>
 </html>
