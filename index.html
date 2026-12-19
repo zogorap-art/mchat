@@ -1051,6 +1051,12 @@ html,body{background:#000;}
 #rl-menu .rl-sitem{background:#fff;color:#111;height:46px;padding:0 18px 0 14px;border-radius:23px;gap:10px;font-size:15px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.35);}
 #rl-menu .rl-sitem svg{width:22px;height:22px;} #rl-menu .rl-sitem.red{color:#E53935;}
 .rl-media{touch-action:pan-y;} .rl-vid,.rl-img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;will-change:transform;} .rl-eye{min-height:44px;cursor:pointer;} .rl-shrow small{font-size:13px;color:#667;flex:none;} .rl-empty2{padding:24px;text-align:center;color:#667;font-size:15px;}
+.st-acts{position:absolute;right:14px;bottom:calc(80px + env(safe-area-inset-bottom));z-index:6;display:none;flex-direction:column;gap:12px;align-items:center;}
+.st-act{width:48px;padding:8px 0 5px;border-radius:26px;background:rgba(0,0,0,.38);display:flex;flex-direction:column;align-items:center;gap:2px;color:#fff;}
+.st-act svg{width:26px;height:26px;} .st-act b{font-size:12px;font-weight:700;}
+.st-act.on svg{fill:#ff2d55;stroke:#ff2d55;}
+.st-info-in{display:none;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid #eee;} .st-info-in input{flex:1;height:42px;border:0;border-radius:21px;background:#f1f1f1;padding:0 16px;font-size:15px;outline:none;} .st-info-in i{font-style:normal;font-size:22px;color:#0B7A3D;padding:6px;}
+.st-irow{flex:1;min-width:0;} .st-irow span{font-weight:600;display:block;} .st-irow div{font-size:14px;color:#333;word-break:break-word;}
 </style>
 </head>
 <body>
@@ -4854,7 +4860,7 @@ function stEnsureUi(){
     '<div class="st-tap" id="st-touch"></div>' +
     '<div class="st-mbg" id="st-mbg"></div><div class="st-mstack" id="st-mstack"></div>' +
     '<div class="st-dots" id="st-dots">' + RL_DOTS + '</div>' +
-    '<div class="rl-sheetbg" id="st-share" style="z-index:12"><div class="rl-sheet"><div class="rl-cmhead"><b>Отправить в чаты</b><i id="st-share-x">✕</i></div><div class="rl-shlist" id="st-share-list"></div><div class="rl-shsend dis" id="st-share-send">Отправить</div></div></div>';
+    '<div class="rl-sheetbg" id="st-share" style="z-index:12"><div class="rl-sheet"><div class="rl-cmhead"><b>Поделиться</b><i id="st-share-x">✕</i></div><div class="rl-shlist" id="st-share-list"></div><div class="rl-shsend dis" id="st-share-send">Отправить</div></div></div>';
   host.appendChild(v);
   const fi = document.createElement('input');
   fi.type = 'file'; fi.accept = 'image/*'; fi.id = 'st-file'; fi.style.display = 'none';
@@ -5057,13 +5063,13 @@ function stApplyZoom(anim){
   e.style.transform = 'translate(' + stZ.x + 'px,' + stZ.y + 'px) scale(' + stZ.s + ')';
 }
 function stFreeze(){
-  if(stV.frozen) return; stV.frozen = true; stPauseTimer();
+  if(stV.frozen) return; stV.frozen = true; stPauseTimer(); try{ const pv = document.querySelector('#st-v-body video'); if(pv) pv.pause(); }catch(e){}
   stV.left = Math.max(300, stV.dur - (Date.now() - stV.t0));
   const f = stV.fill;
   if(f && f.parentNode){ const pw = f.parentNode.getBoundingClientRect().width || 1; const w = f.getBoundingClientRect().width; f.style.transition = 'none'; f.style.width = (w / pw * 100) + '%'; }
 }
 function stResume(){
-  if(!stV.frozen) return; stV.frozen = false;
+  if(!stV.frozen) return; stV.frozen = false; try{ const pv = document.querySelector('#st-v-body video'); if(pv && !document.querySelector('#st-info[style*="flex"]')) pv.play().catch(()=>{}); }catch(e){}
   const f = stV.fill;
   if(f){ void f.offsetWidth; f.style.transition = 'width ' + stV.left + 'ms linear'; f.style.width = '100%'; }
   stV.dur = stV.left; stV.t0 = Date.now();
@@ -5136,7 +5142,7 @@ async function stDeleteCurrent(){
   }else stShow();
 }
 function stAsReel(it){ return { type: it.type, data: it.img, mid: it.mid, total: it.total, mime: it.mime, caption: it.text || '', bg: it.bg, dur: it.dur }; }
-function stMenuHide(){
+function stMenuHide(){ try{ const A = document.getElementById('st-acts'); if(A) A.style.visibility = ''; }catch(e){}
   const st = document.getElementById('st-mstack'), bg = document.getElementById('st-mbg');
   if(st){ st.style.display = 'none'; st.innerHTML = ''; } if(bg) bg.style.display = 'none';
 }
@@ -5155,9 +5161,9 @@ function stMenuOpen(){
   stMenuArm = false; stFreeze();
   const v = document.querySelector('#st-v-body video'); if(v) v.pause();
   st.innerHTML = '<div class="st-mbtn" data-a="save">' + RL_I_SAVE + '<span>Сохранить</span></div>' +
-    '<div class="st-mbtn" data-a="share">' + RL_I_SEND + '<span>В чаты</span></div>' +
+    '<div class="st-mbtn" data-a="share">' + RL_I_SEND + '<span>Поделиться</span></div>' +
     (stV.own ? '<div class="st-mbtn red" data-a="del">' + RL_I_DEL + '<span>Удалить</span></div>' : '');
-  st.style.display = 'flex'; bg.style.display = 'block';
+  st.style.display = 'flex'; bg.style.display = 'block'; try{ const A = document.getElementById('st-acts'); if(A) A.style.visibility = 'hidden'; }catch(e){}
   st.querySelectorAll('.st-mbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stMenuAct(b); }));
 }
 function stMenuAct(b){
@@ -5225,6 +5231,7 @@ function stShow(){
   if(it.sys){ stSeen.mchat_welcome = 1; stSaveSeen(); }
   if(it.ts > (stSeen[stV.uid] || 0)){ stSeen[stV.uid] = it.ts; stSaveSeen(); }
   if(it.type !== 'video') stTimer = setTimeout(()=> stStep(1), dur);
+  stActsRefresh();
 }
 function stStep(d){
   const n = stV.idx + d;
@@ -5239,6 +5246,87 @@ function stCloseViewer(){
   stRenderList();
   try{ renderChatList(); }catch(e){}
 }
+
+/* ---- Hikoya: layk, izoh, ko'rishlar (kim va qachon) ---- */
+function stBase(){ return getDb().collection('statuses').doc(stV.uid); }
+function stActsEnsure(){
+  let A = document.getElementById('st-acts'); if(A) return A;
+  A = document.createElement('div'); A.id = 'st-acts'; A.className = 'st-acts';
+  A.innerHTML = '<div class="st-act" data-a="like">' + RL_HEART + '<b>0</b></div><div class="st-act" data-a="cm">' + RL_CMT + '<b>0</b></div><div class="st-act" data-a="eye">' + RL_EYE + '<b>0</b></div>';
+  document.getElementById('st-viewer').appendChild(A);
+  A.querySelectorAll('.st-act').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); stActTap(b.dataset.a); }));
+  const sh = document.createElement('div'); sh.id = 'st-info'; sh.className = 'rl-sheetbg'; sh.style.zIndex = '14';
+  sh.innerHTML = '<div class="rl-sheet"><div class="rl-cmhead"><b id="st-info-t"></b><i id="st-info-x">✕</i></div><div class="rl-shlist" id="st-info-list"></div><div id="st-info-in" class="st-info-in"><input id="st-info-inp" maxlength="300" placeholder="Комментарий..."><i id="st-info-send">➤</i></div></div>';
+  document.getElementById('st-viewer').appendChild(sh);
+  sh.addEventListener('click', e => { if(e.target === sh || e.target.id === 'st-info-x') stInfoClose(); });
+  document.getElementById('st-info-send').addEventListener('click', stSendComment);
+  document.getElementById('st-info-inp').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); stSendComment(); } });
+  return A;
+}
+function stActsPaint(){
+  const A = document.getElementById('st-acts'); if(!A) return; const c = stV.cnt || { l: 0, c: 0, v: 0, liked: false };
+  const L = A.querySelector('[data-a=like]'), C = A.querySelector('[data-a=cm]'), E = A.querySelector('[data-a=eye]');
+  L.classList.toggle('on', !!c.liked); L.querySelector('b').textContent = rlNum(c.l); C.querySelector('b').textContent = rlNum(c.c); E.querySelector('b').textContent = rlNum(c.v);
+  E.style.display = stV.own ? '' : 'none';
+}
+async function stActsRefresh(){
+  const A = stActsEnsure(), it = stV.items[stV.idx];
+  if(!it || it.sys || stV.uid === 'mchat' || !it.id || !getDb() || !myUid()){ A.style.display = 'none'; return; }
+  A.style.display = 'flex'; stV.cnt = { l: 0, c: 0, v: 0, liked: false }; stActsPaint();
+  const me = myUid(), base = stBase(), q = n => base.collection(n).where('iid', '==', it.id).get();
+  try{
+    if(!stV.own){ base.collection('views').doc(it.id + '_' + me).set({ iid: it.id, uid: me, t: Date.now() }).catch(()=>{}); }
+    const [l, c, v] = await Promise.all([q('likes').catch(()=>null), q('comments').catch(()=>null), stV.own ? q('views').catch(()=>null) : Promise.resolve(null)]);
+    if(stV.items[stV.idx] !== it) return;
+    stV.cnt = { l: l ? l.size : 0, c: c ? c.size : 0, v: v ? v.size : 0, liked: !!(l && l.docs.some(d => (d.data() || {}).uid === me)) };
+    stActsPaint();
+  }catch(e){}
+}
+function stActTap(a){
+  const it = stV.items[stV.idx]; if(!it || !it.id) return;
+  if(a === 'like' && !stV.own) return stToggleLike(it);
+  stInfoOpen(a, it);
+}
+async function stToggleLike(it){
+  const me = myUid(), c = stV.cnt, was = !!c.liked, ref = stBase().collection('likes').doc(it.id + '_' + me);
+  c.liked = !was; c.l = Math.max(0, c.l + (was ? -1 : 1)); stActsPaint();
+  try{ if(was) await ref.delete(); else await ref.set({ iid: it.id, uid: me, t: Date.now() }); }
+  catch(e){ c.liked = was; c.l = Math.max(0, c.l + (was ? 1 : -1)); stActsPaint(); showToast('Не удалось поставить лайк'); }
+}
+let stInfoKind = '';
+async function stInfoOpen(kind, it){
+  stInfoKind = kind; stFreeze(); const v = document.querySelector('#st-v-body video'); if(v) v.pause();
+  const sh = document.getElementById('st-info'), list = document.getElementById('st-info-list');
+  document.getElementById('st-info-t').textContent = kind === 'cm' ? 'Комментарии' : kind === 'like' ? 'Лайки' : 'Просмотры';
+  document.getElementById('st-info-in').style.display = kind === 'cm' ? 'flex' : 'none';
+  sh.style.display = 'flex'; list.innerHTML = '<div class="rl-empty2">Загрузка...</div>';
+  await stInfoLoad(it);
+}
+async function stInfoLoad(it){
+  const list = document.getElementById('st-info-list'), db = getDb(), kind = stInfoKind;
+  try{
+    const s = await stBase().collection(kind === 'cm' ? 'comments' : kind === 'like' ? 'likes' : 'views').where('iid', '==', it.id).get();
+    const docs = s.docs.map(d => d.data() || {}).sort((a, b) => kind === 'cm' ? (a.t || 0) - (b.t || 0) : (b.t || 0) - (a.t || 0)).slice(0, 100);
+    if(!docs.length){ list.innerHTML = '<div class="rl-empty2">' + (kind === 'cm' ? 'Комментариев пока нет' : 'Пока никого') + '</div>'; return; }
+    const rows = await Promise.all(docs.map(async x => {
+      let u = {}; try{ const ud = await db.collection('users').doc(x.uid).get(); u = ud.exists ? ud.data() : {}; }catch(e){}
+      const nm = escHtml(u.name || x.name || 'Пользователь');
+      return '<div class="rl-shrow"><img src="' + escHtml(safePhoto(u.photo || '')) + '"><div class="st-irow"><span>' + nm + '</span>' + (kind === 'cm' ? '<div>' + escHtml(x.text || '') + '</div>' : '') + '</div><small>' + escHtml(rlClock(x.t)) + '</small></div>';
+    }));
+    list.innerHTML = rows.join('');
+    if(kind === 'cm') list.scrollTop = list.scrollHeight;
+  }catch(e){ list.innerHTML = '<div class="rl-empty2">Не удалось загрузить</div>'; }
+}
+async function stSendComment(){
+  const inp = document.getElementById('st-info-inp'), it = stV.items[stV.idx], txt = (inp.value || '').trim(); if(!txt || !it) return;
+  inp.value = '';
+  try{
+    await stBase().collection('comments').add({ iid: it.id, uid: myUid(), name: (localStorage.getItem('mchat_name') || '').slice(0, 60), text: txt.slice(0, 300), t: Date.now() });
+    stV.cnt.c++; stActsPaint(); stInfoLoad(it);
+  }catch(e){ showToast('Не удалось отправить'); }
+}
+function stInfoClose(){ const sh = document.getElementById('st-info'); if(sh) sh.style.display = 'none'; stResume(); stPlayAgain(); }
+
 
 /* ---- Ulash ---- */
 (function stWire(){
@@ -5381,7 +5469,7 @@ function rlOpenMenu(i){
   const box = document.getElementById('rl-menu-box'), bg = document.getElementById('rl-menu'); if(!box || !bg) return;
   rlMenuArm = false;
   box.innerHTML = '<div class="rl-sitem" data-a="save">' + RL_I_SAVE + '<span>Сохранить</span></div>' +
-    '<div class="rl-sitem" data-a="share">' + RL_I_SEND + '<span>В чаты</span></div>' +
+    '<div class="rl-sitem" data-a="share">' + RL_I_SEND + '<span>Поделиться</span></div>' +
     (r.uid === myUid() ? '<div class="rl-sitem red" data-a="del">' + RL_I_DEL + '<span>Удалить</span></div>' : '');
   bg.style.display = 'flex';
   box.querySelectorAll('.rl-sitem').forEach(el => el.addEventListener('click', ()=>{
@@ -5461,7 +5549,7 @@ function rlEnsureUi(){
     '<div class="rl-cmbg" id="rl-cm" style="display:none"><div class="rl-cmbox"><div class="rl-cmhead"><b>Комментарии</b><i id="rl-cm-x">✕</i></div><div class="rl-cmlist" id="rl-cm-list"></div><div class="rl-cmin"><input id="rl-cm-inp" name="rl-cm-text" maxlength="300" placeholder="Комментарий..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button id="rl-cm-send">➤</button></div></div></div>';
   d.insertAdjacentHTML('beforeend',
     '<div class="rl-sheetbg" id="rl-menu"><div class="rl-sheet" id="rl-menu-box"></div></div>' +
-    '<div class="rl-sheetbg" id="rl-share"><div class="rl-sheet"><div class="rl-cmhead"><b>Отправить в чаты</b><i id="rl-share-x">✕</i></div><div class="rl-shlist" id="rl-share-list"></div><div class="rl-shsend dis" id="rl-share-send">Отправить</div></div></div>');
+    '<div class="rl-sheetbg" id="rl-share"><div class="rl-sheet"><div class="rl-cmhead"><b>Поделиться</b><i id="rl-share-x">✕</i></div><div class="rl-shlist" id="rl-share-list"></div><div class="rl-shsend dis" id="rl-share-send">Отправить</div></div></div>');
   host.appendChild(d);
   document.getElementById('rl-menu').addEventListener('click', e => { if(e.target.id === 'rl-menu') e.target.style.display = 'none'; });
   document.getElementById('rl-share').addEventListener('click', e => { if(e.target.id === 'rl-share') e.target.style.display = 'none'; });
