@@ -4967,7 +4967,7 @@ async function stPostVideo(file, scope){
     if((vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
     let blob = file, mime = guessMime(file);
     showVidProg('Подготовка видео... 0%');
-    const direct = file.size <= cap && (mime === 'video/mp4' || mime === 'video/webm');
+    const direct = file.size <= cap && (mime === 'video/webm' || (mime === 'video/mp4' && file.size <= 5 * 1024 * 1024));
     if(direct){ blob = file; }
     else try{ blob = await transcodeVideo(file, p => showVidProg('Подготовка видео... ' + Math.round(p * 100) + '%'), { maxBytes: cap }); mime = 'video/webm'; }
     catch(e){ if(!(file.size <= cap && VIDEO_MIMES.indexOf(mime) >= 0)){ hideVidProg(); showToast('Не удалось подготовить видео'); return; } }
@@ -5015,16 +5015,44 @@ async function stVideoUrlLoad(it){
   stVidCache.set(it.mid, url);
   return url;
 }
+/* ---- Tez ko'rish: webm videoni birinchi bo'lak kelishi bilan ijro qilish (MediaSource) ---- */
+async function stStreamInto(it, vid){
+  try{
+    if(!window.MediaSource || !/webm/.test(it.mime || '') || !MID_OK.test(it.mid || '') || !(it.total > 0)) return false;
+    const mt = ['video/webm; codecs="vp8, opus"', 'video/webm; codecs="vp9, opus"', 'video/webm; codecs="vp8"'].find(t => MediaSource.isTypeSupported(t));
+    if(!mt) return false;
+    const db = getDb(), n = it.total, ms = new MediaSource();
+    vid.src = URL.createObjectURL(ms);
+    await new Promise(r => ms.addEventListener('sourceopen', r, { once: true }));
+    const sb = ms.addSourceBuffer(mt), parts = [];
+    const get = i => db.collection('stmedia').doc(it.mid + '-' + i).get();
+    const dec = d => { if(!d.exists) throw new Error('missing'); const bin = atob((d.data() || {}).data || ''), u8 = new Uint8Array(bin.length); for(let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k); return u8; };
+    const app = u8 => new Promise((res, rej) => { sb.addEventListener('updateend', res, { once: true }); sb.addEventListener('error', () => rej(new Error('sb')), { once: true }); sb.appendBuffer(u8); });
+    const first = dec(await get(0)); parts.push(first); await app(first);
+    const rest = []; for(let i = 1; i < n; i++) rest.push(get(i));
+    (async () => {
+      try{
+        for(let i = 0; i < rest.length; i++){ const u = dec(await rest[i]); parts.push(u); await app(u); }
+        if(ms.readyState === 'open') ms.endOfStream();
+        stVidCache.set(it.mid, URL.createObjectURL(new Blob(parts, { type: 'video/webm' })));
+      }catch(e){ try{ if(ms.readyState === 'open') ms.endOfStream(); }catch(_){} }
+    })();
+    return true;
+  }catch(e){ try{ vid.removeAttribute('src'); }catch(_){} return false; }
+}
 function stViewerOpen(){ const v = document.getElementById('st-viewer'); return !!v && v.style.display !== 'none'; }
 function stStopMedia(){ try{ document.querySelectorAll('#st-v-body video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); }catch(e){} }
 async function stPlayVideoItem(it, vid, fill){
   try{
-    const url = await stVideoUrl(it);
+    let url = stVidCache.get(it.mid);
+    if(!url && stV.items[stV.idx] === it && stViewerOpen()){ if(await stStreamInto(it, vid)) url = vid.src; }
+    if(!url) url = await stVideoUrl(it);
     if(stV.items[stV.idx] !== it || !stViewerOpen()) return;
-    vid.src = url; vid.muted = false;
+    if(vid.src !== url) vid.src = url;
+    vid.muted = false;
     try{ await vid.play(); }catch(e){ vid.muted = true; try{ await vid.play(); }catch(e2){} }
     if(!stViewerOpen()){ vid.pause(); vid.removeAttribute('src'); return; }
-    const dur = Math.max(3000, Math.min(31000, (it.dur || 10) * 1000));
+    const dur = Math.max(3000, Math.min(61000, (it.dur || 10) * 1000));
     if(stV.items[stV.idx] !== it) return;
     stV.dur = dur; stV.t0 = Date.now(); stV.fill = fill; stV.frozen = false;
     if(fill){ void fill.offsetWidth; fill.style.transition = 'width ' + dur + 'ms linear'; fill.style.width = '100%'; }
@@ -5695,9 +5723,12 @@ async function rlLoad(i){
   try{
     if(r.type === 'image'){ box.innerHTML = '<img class="rl-img">'; const im = box.firstChild; im.onload = ()=> rlFit(im, im.naturalWidth, im.naturalHeight); im.src = /^data:image\//.test(r.data || '') ? r.data : ''; return; }
     if(r.type === 'text'){ box.innerHTML = '<div class="rl-txt"></div>'; const t = box.firstChild; t.textContent = r.caption || ''; t.style.background = /^#[0-9A-Fa-f]{6}$/.test(r.bg || '') ? r.bg : '#075E54'; return; }
-    const url = await stVideoUrl(r);
     box.innerHTML = '<video class="rl-vid" playsinline disablepictureinpicture disableremoteplayback controlslist=\"nodownload noremoteplayback\" loop preload="auto"></video>'; const v = box.firstChild; v.dataset.i = i;
-    v.addEventListener('loadedmetadata', ()=> rlFit(v, v.videoWidth, v.videoHeight)); v.src = url;
+    v.addEventListener('loadedmetadata', ()=> rlFit(v, v.videoWidth, v.videoHeight));
+    let url = stVidCache.get(r.mid);
+    if(!url && await stStreamInto(r, v)) url = v.src;
+    if(!url) url = await stVideoUrl(r);
+    if(v.src !== url) v.src = url;
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
     v.addEventListener('click', ()=>{ if(v.muted){ v.muted = false; return; } v.paused ? v.play().catch(()=>{}) : v.pause(); });
     if(rlCur === i) rlPlay(v);
