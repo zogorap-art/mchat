@@ -5588,7 +5588,7 @@ function rlSyncKb(){
 }
 
 /* ---- Lenta ---- */
-const RL_PAGE = 8;
+const RL_PAGE = 6;
 let rlLastDoc = null, rlHasMore = true, rlFetching = false;
 async function rlFetchPage(){
   if(rlFetching || !rlHasMore) return -1;
@@ -5596,7 +5596,7 @@ async function rlFetchPage(){
   try{
     let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'asc');
     if(rlLastDoc) q = q.startAfter(rlLastDoc);
-    const lim = rlLastDoc ? RL_PAGE : 12;
+    const lim = rlLastDoc ? RL_PAGE : 2;
     const snap = await q.limit(lim).get();
     if(snap.docs.length) rlLastDoc = snap.docs[snap.docs.length - 1];
     if(snap.docs.length < lim) rlHasMore = false;
@@ -5627,6 +5627,7 @@ async function rlOpenFeed(){
   await rlFetchPage();
   rlRender();
   rlMarkSeen();
+  rlMore();
 }
 function rlClose(){
   document.querySelectorAll('#rl-feed video').forEach(v => { v.pause(); try{ v.removeAttribute('src'); v.load(); }catch(e){} });
