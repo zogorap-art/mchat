@@ -5055,22 +5055,29 @@ async function stPostVideo(file, scope){
     const maxDur = reel ? 120 : 60, cap = reel ? 22 * 1024 * 1024 : 12 * 1024 * 1024;
     if((vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
     let blob = file, mime = guessMime(file);
-    showVidProg('Подготовка видео... 0%');
-    const direct = file.size <= cap && (mime === 'video/webm' || (mime === 'video/mp4' && file.size <= 5 * 1024 * 1024));
+    let s3key = '';
+    if((mime === 'video/mp4' || mime === 'video/webm') && file.size <= 80 * 1024 * 1024){
+      showVidProg('Yuklanmoqda... 0%');
+      try{ s3key = await s3Upload(file, reel ? 'reels' : 'stories', mime === 'video/mp4' ? 'mp4' : 'webm'); }
+      catch(e){ showToast('Cloud.ru: ' + String((e && e.message) || e).slice(0, 50)); }
+    }
+    if(!s3key) showVidProg('Подготовка видео... 0%');
+    const direct = !!s3key || file.size <= cap && (mime === 'video/webm' || (mime === 'video/mp4' && file.size <= 5 * 1024 * 1024));
     if(direct){ blob = file; }
     else try{ blob = await transcodeVideo(file, p => showVidProg('Подготовка видео... ' + Math.round(p * 100) + '%'), { maxBytes: cap }); mime = 'video/webm'; }
     catch(e){ if(!(file.size <= cap && VIDEO_MIMES.indexOf(mime) >= 0)){ hideVidProg(); showToast('Не удалось подготовить видео'); return; } }
     hideVidProg();
-    if(blob.size > cap){ showToast('Видео слишком большое'); return; }
+    if(!s3key && blob.size > cap){ showToast('Видео слишком большое'); return; }
     showToast('Публикация...');
     let total = Math.ceil(blob.size / VIDEO_CHUNK);
     const mid = randomMid(), now = Date.now(), exp = new Date(now + (reel ? ST_TTL : ST_TTL_OWN));
     let onS3 = false;
     try{
-      const key = await s3Upload(blob, reel ? 'reels' : 'stories', /mp4/.test(mime) ? 'mp4' : 'webm');
+      const key = s3key || await s3Upload(blob, reel ? 'reels' : 'stories', /mp4/.test(mime) ? 'mp4' : 'webm');
       await db.collection('stmedia').doc(mid + '-0').set({ from: uid, data: 'S3:' + key, mime: mime, idx: 0, total: 1, createdAt: now, expireAt: exp });
       total = 1; onS3 = true;
     }catch(e){ showToast('Cloud.ru: ' + String((e && e.message) || e).slice(0, 50)); }
+    if(!onS3 && blob.size > cap){ showToast('Видео joylanmadi'); return; }
     if(!onS3){
     const groups = []; for(let g = 0; g < total; g += 3) groups.push(g);
     let doneN = 0, gi = 0;
@@ -5105,8 +5112,9 @@ async function stVideoUrlLoad(it){
   const docs = await Promise.all(jobs);
   const d0 = docs[0] && docs[0].exists ? String((docs[0].data() || {}).data || '') : '';
   if(d0.startsWith('S3:')){
-    const u = URL.createObjectURL(await s3Blob(d0, it.mime));
+    const u = await s3Url(d0.slice(3));
     stVidCache.set(it.mid, u);
+    setTimeout(()=> stVidCache.delete(it.mid), 50 * 60 * 1000); // havola 1 soat yashaydi
     return u;
   }
   const parts = docs.map(d => {
@@ -5762,7 +5770,13 @@ async function rlOpenFeed(){
   rlEnsureUi();
   if(!getDb() || !myUid()){ showToast('Войдите, чтобы смотреть Reels'); return; }
   rlFs(true);
-  rlCur = -1; rlItems = []; rlLastDoc = null; rlHasMore = true; rlFetching = false;
+  rlCur = -1;
+  if(rlItems.length && Date.now() - (window.rlOpenedAt || 0) < 120000){
+    document.getElementById('rl-viewer').style.display = '';
+    rlRender(); return;
+  }
+  window.rlOpenedAt = Date.now();
+  rlItems = []; rlLastDoc = null; rlHasMore = true; rlFetching = false;
   document.getElementById('rl-viewer').style.display = '';
   document.getElementById('rl-feed').innerHTML = '<div class="rl-empty">Загрузка...</div>';
   await rlFetchPage();
