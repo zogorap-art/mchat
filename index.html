@@ -4251,16 +4251,38 @@ async function s3Upload(blob, kind, ext){
   return j.key;
 }
 const s3UrlCache = new Map();
+/* Imzolangan havolalar 40 daqiqa localStorage'da ham saqlanadi: Reels qayta ochilganda server (Apps Script) kutilmaydi */
+let s3Persist = {}; try{ s3Persist = JSON.parse(localStorage.getItem('mchat_s3u') || '{}') || {}; }catch(e){ s3Persist = {}; }
+function s3PersistSave(){ try{ const n = Date.now(); for(const k in s3Persist){ if(!s3Persist[k] || s3Persist[k].u < n) delete s3Persist[k]; } localStorage.setItem('mchat_s3u', JSON.stringify(s3Persist)); }catch(e){} }
+function s3Has(key){
+  const c = s3UrlCache.get(key); if(c && c.until > Date.now()) return true;
+  const q = s3Persist[key]; return !!(q && q.u > Date.now());
+}
 async function s3Url(key){
   const c = s3UrlCache.get(key);
   if(c && c.until > Date.now()) return c.p;
+  const q = s3Persist[key];
+  if(q && q.u > Date.now()){ const pp = Promise.resolve(q.url); s3UrlCache.set(key, { p: pp, until: q.u }); return pp; }
   const p = s3Sign({ act: 'get', keys: [key] }).then(j => {
     if(!j.urls || !j.urls[key]) throw new Error('fayl kaliti');
+    s3Persist[key] = { u: Date.now() + 40 * 60 * 1000, url: j.urls[key] }; s3PersistSave();
     return j.urls[key];
   });
   s3UrlCache.set(key, { p: p, until: Date.now() + 50 * 60 * 1000 });
   p.catch(()=> s3UrlCache.delete(key));
   return p;
+}
+/* Bir nechta kalitni BITTA so'rov bilan imzolash (har video uchun alohida so'rov yo'q) */
+function s3Prefetch(keys){
+  keys = Array.from(new Set(keys)).filter(k => S3_KEY_OK.test(k) && !s3Has(k)).slice(0, 20);
+  if(!keys.length) return;
+  const bp = s3Sign({ act: 'get', keys: keys });
+  bp.then(j => { keys.forEach(k => { if(j && j.urls && j.urls[k]) s3Persist[k] = { u: Date.now() + 40 * 60 * 1000, url: j.urls[k] }; }); s3PersistSave(); }).catch(()=>{});
+  keys.forEach(k => {
+    const p = bp.then(j => { if(!j.urls || !j.urls[k]) throw new Error('fayl kaliti'); return j.urls[k]; });
+    s3UrlCache.set(k, { p: p, until: Date.now() + 50 * 60 * 1000 });
+    p.catch(()=> s3UrlCache.delete(k));
+  });
 }
 async function s3Send(chat, blob, kind, ext, extra){
   const key = await s3Upload(blob, kind, ext);
@@ -5778,23 +5800,37 @@ function rlSyncKb(){
 
 /* ---- Lenta ---- */
 const RL_PAGE = 6;
+const rlKeyP = new Map();
+function rlKey(r){
+  if(!r || !r.mid || !MID_OK.test(r.mid)) return Promise.resolve('');
+  if(rlKeyP.has(r.mid)) return rlKeyP.get(r.mid);
+  const p = getDb().collection('stmedia').doc(r.mid + '-0').get().then(d => {
+    const v = d.exists ? String((d.data() || {}).data || '') : '';
+    return v.indexOf('S3:') === 0 ? v.slice(3) : '';
+  }).catch(()=>{ rlKeyP.delete(r.mid); return ''; });
+  rlKeyP.set(r.mid, p); return p;
+}
+async function rlPrewarm(page){
+  try{
+    const keys = (await Promise.all(page.filter(x => x.type === 'video').map(rlKey))).filter(Boolean);
+    s3Prefetch(keys);
+  }catch(e){}
+}
 let rlLastDoc = null, rlHasMore = true, rlFetching = false;
 async function rlFetchPage(){
   if(rlFetching || !rlHasMore) return -1;
   rlFetching = true;
   try{
-    let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'asc');
+    let q = getDb().collection('reels').where('expireAt', '>', firebase.firestore.Timestamp.now()).orderBy('expireAt', 'desc');
     if(rlLastDoc) q = q.startAfter(rlLastDoc);
-    const lim = rlLastDoc ? RL_PAGE : 2;
+    const lim = rlLastDoc ? RL_PAGE : 3;
     const snap = await q.limit(lim).get();
     if(snap.docs.length) rlLastDoc = snap.docs[snap.docs.length - 1];
     if(snap.docs.length < lim) rlHasMore = false;
     const start = rlItems.length;
     const page = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
-    const soon = Date.now() + 12 * 3600 * 1000, tms = x => (x.expireAt && x.expireAt.toMillis) ? x.expireAt.toMillis() : 0;
-    const near = page.filter(x => tms(x) <= soon).sort((a, b) => tms(a) - tms(b)), rest = page.filter(x => tms(x) > soon);
-    for(let j = rest.length - 1; j > 0; j--){ const k = Math.floor(Math.random() * (j + 1)); const t = rest[j]; rest[j] = rest[k]; rest[k] = t; }
-    rlItems = rlItems.concat(near, rest);
+    const wp = rlPrewarm(page); page.forEach(x => { x._warm = wp; });
+    rlItems = rlItems.concat(page);
     rlFetching = false; return start;
   }catch(e){
     rlFetching = false; rlHasMore = false;
@@ -5878,12 +5914,12 @@ function rlPlay(v){ const rv = document.getElementById('rl-viewer'); if(!rv || r
 async function rlActivate(i){
   if(i === rlCur) return; rlCur = i;
   document.querySelectorAll('#rl-feed video').forEach(v => { if(Number(v.dataset.i) !== i) v.pause(); });
-  await rlLoad(i); if(rlCur !== i) return;
-  const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = 0; rlPlay(v); }
+  const p0 = rlLoad(i);
+  setTimeout(()=>{ if(rlCur !== i) return; if(i + 1 < rlItems.length) rlLoad(i + 1); if(i + 2 < rlItems.length) rlLoad(i + 2); }, 250);
+  await p0; if(rlCur !== i) return;
+  const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.preload = 'auto'; v.currentTime = 0; rlPlay(v); }
+  const vn = document.querySelector('#rlm-' + (i + 1) + ' video'); if(vn) vn.preload = 'auto';
   rlView(i); rlLikeState(i);
-  if(i + 1 < rlItems.length) rlLoad(i + 1);
-  const n2 = rlItems[i + 2]; if(n2 && n2.type === 'video') stVideoUrl(n2).catch(()=>{});
-  if(i + 2 < rlItems.length) rlLoad(i + 2);
   if(rlHasMore && i >= rlItems.length - 3) rlMore();
 }
 async function rlLoad(i){
@@ -5894,8 +5930,14 @@ async function rlLoad(i){
     if(r.type === 'text'){ box.innerHTML = '<div class="rl-txt"></div>'; const t = box.firstChild; t.textContent = r.caption || ''; t.style.background = /^#[0-9A-Fa-f]{6}$/.test(r.bg || '') ? r.bg : '#075E54'; return; }
     box.innerHTML = '<video class="rl-vid" playsinline disablepictureinpicture disableremoteplayback controlslist=\"nodownload noremoteplayback\" loop preload="auto"></video>'; const v = box.firstChild; v.dataset.i = i;
     v.addEventListener('loadedmetadata', ()=> rlFit(v, v.videoWidth, v.videoHeight));
+    v.preload = (rlCur === i) ? 'auto' : 'metadata';
     let url = stVidCache.get(r.mid);
-    if(!url && await stStreamInto(r, v)) url = v.src;
+    if(!url){
+      if(r._warm) await r._warm;
+      const k = await rlKey(r);
+      if(k){ url = await s3Url(k); stVidCache.set(r.mid, url); setTimeout(()=> stVidCache.delete(r.mid), 40 * 60 * 1000); }
+      else if(await stStreamInto(r, v)) url = v.src;
+    }
     if(!url) url = await stVideoUrl(r);
     if(v.src !== url) v.src = url;
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
@@ -6088,7 +6130,7 @@ async function rlPublishItem(item){
   if(item.type === 'image'){ d.mime = 'image/jpeg'; d.total = 0; d.data = item.img; }
   else if(item.type === 'video'){ d.mime = item.mime || 'video/webm'; d.total = item.total || 0; d.mid = item.mid; d.dur = item.dur || 10; }
   else{ d.mime = 'text/plain'; d.total = 0; d.bg = item.bg || '#075E54'; }
-  try{ await db.collection('reels').doc().set(d); rlAnyTs = now; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
+  try{ await db.collection('reels').doc().set(d); rlAnyTs = now; window.rlOpenedAt = 0; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
   catch(e){ showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось опубликовать'); return false; }
 }
 (function rlHook(){
