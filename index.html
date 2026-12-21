@@ -4251,38 +4251,20 @@ async function s3Upload(blob, kind, ext){
   return j.key;
 }
 const s3UrlCache = new Map();
-/* Imzolangan havolalar 40 daqiqa localStorage'da ham saqlanadi: Reels qayta ochilganda server (Apps Script) kutilmaydi */
-let s3Persist = {}; try{ s3Persist = JSON.parse(localStorage.getItem('mchat_s3u') || '{}') || {}; }catch(e){ s3Persist = {}; }
-function s3PersistSave(){ try{ const n = Date.now(); for(const k in s3Persist){ if(!s3Persist[k] || s3Persist[k].u < n) delete s3Persist[k]; } localStorage.setItem('mchat_s3u', JSON.stringify(s3Persist)); }catch(e){} }
-function s3Has(key){
-  const c = s3UrlCache.get(key); if(c && c.until > Date.now()) return true;
-  const q = s3Persist[key]; return !!(q && q.u > Date.now());
-}
 async function s3Url(key){
   const c = s3UrlCache.get(key);
   if(c && c.until > Date.now()) return c.p;
-  const q = s3Persist[key];
-  if(q && q.u > Date.now()){ const pp = Promise.resolve(q.url); s3UrlCache.set(key, { p: pp, until: q.u }); return pp; }
   const p = s3Sign({ act: 'get', keys: [key] }).then(j => {
     if(!j.urls || !j.urls[key]) throw new Error('fayl kaliti');
-    s3Persist[key] = { u: Date.now() + 40 * 60 * 1000, url: j.urls[key] }; s3PersistSave();
     return j.urls[key];
   });
   s3UrlCache.set(key, { p: p, until: Date.now() + 50 * 60 * 1000 });
   p.catch(()=> s3UrlCache.delete(key));
   return p;
 }
-/* Bir nechta kalitni BITTA so'rov bilan imzolash (har video uchun alohida so'rov yo'q) */
+/* Oldindan imzolash: har kalit avvalgidek alohida, lekin parallel */
 function s3Prefetch(keys){
-  keys = Array.from(new Set(keys)).filter(k => S3_KEY_OK.test(k) && !s3Has(k)).slice(0, 20);
-  if(!keys.length) return;
-  const bp = s3Sign({ act: 'get', keys: keys });
-  bp.then(j => { keys.forEach(k => { if(j && j.urls && j.urls[k]) s3Persist[k] = { u: Date.now() + 40 * 60 * 1000, url: j.urls[k] }; }); s3PersistSave(); }).catch(()=>{});
-  keys.forEach(k => {
-    const p = bp.then(j => { if(!j.urls || !j.urls[k]) throw new Error('fayl kaliti'); return j.urls[k]; });
-    s3UrlCache.set(k, { p: p, until: Date.now() + 50 * 60 * 1000 });
-    p.catch(()=> s3UrlCache.delete(k));
-  });
+  Array.from(new Set(keys)).filter(k => S3_KEY_OK.test(k)).slice(0, 8).forEach(k => { s3Url(k).catch(()=>{}); });
 }
 async function s3Send(chat, blob, kind, ext, extra){
   const key = await s3Upload(blob, kind, ext);
