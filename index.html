@@ -4288,7 +4288,16 @@ document.addEventListener('error', async e => {
   try{
     const r = await fetch(src, { headers: { Range: 'bytes=0-1' } });
     showToast(r.ok ? "Video formati o'ynamaydi (xato " + code + ')' : 'Cloud.ru HTTP ' + r.status);
-  }catch(x){ showToast('Video: tarmoq yoki CORS xatosi'); }
+  }catch(x){
+    showToast('Video: tarmoq yoki CORS xatosi');
+    if(document.getElementById('s3-open')) return;
+    const b = document.createElement('button');
+    b.id = 's3-open'; b.textContent = 'Xatoni tekshirish';
+    b.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:2147483647;padding:14px 20px;border:0;border-radius:24px;background:#fff;color:#000;font-size:16px;';
+    b.onclick = ()=>{ b.remove(); window.location.href = src; };
+    document.body.appendChild(b);
+    setTimeout(()=> b.remove(), 10000);
+  }
 }, true);
 
 // Brauzer video tasvirini o'qiy oladimi (aks holda qora ekran chiqadi)
