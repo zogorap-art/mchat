@@ -3817,10 +3817,9 @@ async function loadMedia(mid, kind){
   mediaErr.delete(mid);
   try{
     if(s3Keys.has(mid)){
-      const res = await fetch(await s3Url(s3Keys.get(mid)));
-      if(!res.ok){ if(res.status === 404) mediaGone.add(mid); throw new Error('Cloud.ru HTTP ' + res.status); }
-      const url = URL.createObjectURL(await res.blob());
+      const url = await s3Url(s3Keys.get(mid));
       mediaCache.set(mid, url);
+      setTimeout(()=> mediaCache.delete(mid), 50 * 60 * 1000);
       return url;
     }
     // 1) Rasm: Firestore'dan (chat ishlaydigan joyda bu ham ishlaydi)
@@ -4251,10 +4250,17 @@ async function s3Upload(blob, kind, ext){
   }).finally(hideVidProg);
   return j.key;
 }
+const s3UrlCache = new Map();
 async function s3Url(key){
-  const j = await s3Sign({ act: 'get', keys: [key] });
-  if(!j.urls || !j.urls[key]) throw new Error('fayl kaliti');
-  return j.urls[key];
+  const c = s3UrlCache.get(key);
+  if(c && c.until > Date.now()) return c.p;
+  const p = s3Sign({ act: 'get', keys: [key] }).then(j => {
+    if(!j.urls || !j.urls[key]) throw new Error('fayl kaliti');
+    return j.urls[key];
+  });
+  s3UrlCache.set(key, { p: p, until: Date.now() + 50 * 60 * 1000 });
+  p.catch(()=> s3UrlCache.delete(key));
+  return p;
 }
 async function s3Send(chat, blob, kind, ext, extra){
   const key = await s3Upload(blob, kind, ext);
@@ -5779,7 +5785,9 @@ async function rlOpenFeed(){
   rlItems = []; rlLastDoc = null; rlHasMore = true; rlFetching = false;
   document.getElementById('rl-viewer').style.display = '';
   document.getElementById('rl-feed').innerHTML = '<div class="rl-empty">Загрузка...</div>';
+  const slow = setTimeout(()=>{ if(!rlItems.length){ rlFetching = false; document.getElementById('rl-feed').innerHTML = '<div class="rl-empty">Internet sekin. Yopib, qayta oching.</div>'; } }, 15000);
   await rlFetchPage();
+  clearTimeout(slow);
   rlRender();
   rlMarkSeen();
   rlMore();
