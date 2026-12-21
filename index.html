@@ -4280,6 +4280,30 @@ async function s3Blob(data, mime){
   return new Blob([await res.arrayBuffer()], { type: String(mime || 'video/webm').split(';')[0] });
 }
 
+// Cloud.ru videosi o'ynamasa, sababini ko'rsatish
+document.addEventListener('error', async e => {
+  const v = e.target, src = v && v.tagName === 'VIDEO' ? String(v.currentSrc || v.src || '') : '';
+  if(src.indexOf('https://s3.cloud.ru/') !== 0) return;
+  const code = v.error ? v.error.code : 0;
+  try{
+    const r = await fetch(src, { headers: { Range: 'bytes=0-1' } });
+    showToast(r.ok ? "Video formati o'ynamaydi (xato " + code + ')' : 'Cloud.ru HTTP ' + r.status);
+  }catch(x){ showToast('Video: tarmoq yoki CORS xatosi'); }
+}, true);
+
+// Brauzer video tasvirini o'qiy oladimi (aks holda qora ekran chiqadi)
+function canDecode(file){
+  return new Promise(ok => {
+    const v = document.createElement('video'), u = URL.createObjectURL(file);
+    const done = r => { clearTimeout(t); URL.revokeObjectURL(u); v.removeAttribute('src'); ok(r); };
+    const t = setTimeout(()=> done(false), 8000);
+    v.muted = true; v.preload = 'auto';
+    v.onloadeddata = ()=> done(v.videoWidth > 0);
+    v.onerror = ()=> done(false);
+    v.src = u;
+  });
+}
+
 async function sendMediaFile(file){
   const chat = chats.find(c => c.id === activeChatId);
   if(!chat || !file) return;
@@ -5061,13 +5085,14 @@ async function stPostVideo(file, scope){
     const maxDur = reel ? 120 : 60, cap = reel ? 22 * 1024 * 1024 : 12 * 1024 * 1024;
     if((vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
     let blob = file, mime = guessMime(file);
+    showVidProg('Подготовка видео... 0%');
     let s3key = '';
-    if((mime === 'video/mp4' || mime === 'video/webm') && file.size <= 80 * 1024 * 1024){
+    if((mime === 'video/mp4' || mime === 'video/webm') && file.size <= 80 * 1024 * 1024 && await canDecode(file)){
       showVidProg('Yuklanmoqda... 0%');
       try{ s3key = await s3Upload(file, reel ? 'reels' : 'stories', mime === 'video/mp4' ? 'mp4' : 'webm'); }
       catch(e){ showToast('Cloud.ru: ' + String((e && e.message) || e).slice(0, 50)); }
+      if(!s3key) showVidProg('Подготовка видео... 0%');
     }
-    if(!s3key) showVidProg('Подготовка видео... 0%');
     const direct = !!s3key || file.size <= cap && (mime === 'video/webm' || (mime === 'video/mp4' && file.size <= 5 * 1024 * 1024));
     if(direct){ blob = file; }
     else try{ blob = await transcodeVideo(file, p => showVidProg('Подготовка видео... ' + Math.round(p * 100) + '%'), { maxBytes: cap }); mime = 'video/webm'; }
@@ -5082,7 +5107,7 @@ async function stPostVideo(file, scope){
       const key = s3key || await s3Upload(blob, reel ? 'reels' : 'stories', /mp4/.test(mime) ? 'mp4' : 'webm');
       await db.collection('stmedia').doc(mid + '-0').set({ from: uid, data: 'S3:' + key, mime: mime, idx: 0, total: 1, createdAt: now, expireAt: exp });
       total = 1; onS3 = true;
-    }catch(e){ showToast('Cloud.ru: ' + String((e && e.message) || e).slice(0, 50)); }
+    }catch(e){ if(e) showToast('Cloud.ru: ' + String(e.message || e).slice(0, 50)); }
     if(!onS3 && blob.size > cap){ showToast('Видео joylanmadi'); return; }
     if(!onS3){
     const groups = []; for(let g = 0; g < total; g += 3) groups.push(g);
