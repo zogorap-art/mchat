@@ -336,6 +336,15 @@ jobs:
 
                   setContentView(root);
 
+                  // fon butun ekranni (9:20) to'liq qoplasin
+                  getWindow().setStatusBarColor(Color.TRANSPARENT);
+                  getWindow().setNavigationBarColor(Color.TRANSPARENT);
+                  getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      getWindow().setNavigationBarContrastEnforced(false);
+                  }
+
                   decline.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
@@ -988,6 +997,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
               <color name="brand">#0B7A3D</color>
+              <color name="icon_bg">#FEFEFE</color>
               <color name="call_bg">#1C1C1E</color>
           </resources>
           MCHAT_EOF_7
@@ -1064,6 +1074,17 @@ jobs:
           include ':app'
           MCHAT_EOF_11
           cp icon-192.png android/app/src/main/res/drawable/ic_launcher.png
+          mkdir -p android/app/src/main/res/drawable-anydpi-v26
+          cp icon-512.png android/app/src/main/res/drawable/ic_fg.png
+          cat > 'android/app/src/main/res/drawable-anydpi-v26/ic_launcher.xml' <<'MCHAT_EOF_AI'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/icon_bg" />
+              <foreground>
+                  <inset android:drawable="@drawable/ic_fg" android:inset="13%" />
+              </foreground>
+          </adaptive-icon>
+          MCHAT_EOF_AI
 
       - name: google-services.json ni yozish
         env:
