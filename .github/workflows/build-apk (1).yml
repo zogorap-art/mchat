@@ -970,11 +970,12 @@ jobs:
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
               android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
+              android:viewportWidth="96"
+              android:viewportHeight="96">
               <path
                   android:fillColor="#FFFFFFFF"
-                  android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z" />
+                  android:fillType="evenOdd"
+                  android:pathData="M30,28 L27,7 L39,17 L48,3 L57,17 L69,7 L66,28 Z M6,20 L36,37 L48,32 L60,37 L90,20 L82,54 L92,66 L76,68 L68,82 L48,94 L28,82 L20,68 L4,66 L14,54 Z M27.5,56 a6.5,8 0 1,0 13,0 a6.5,8 0 1,0 -13,0 Z M55.5,56 a6.5,8 0 1,0 13,0 a6.5,8 0 1,0 -13,0 Z M41,74 a7,5 0 1,0 14,0 a7,5 0 1,0 -14,0 Z" />
           </vector>
           MCHAT_EOF_6
           cat > 'android/app/src/main/res/values/asset_statements.xml' <<'MCHAT_EOF_X3'
