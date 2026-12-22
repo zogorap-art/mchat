@@ -4291,13 +4291,6 @@ document.addEventListener('error', async e => {
     showToast(r.ok ? "Video formati o'ynamaydi (xato " + code + ')' : 'Cloud.ru HTTP ' + r.status);
   }catch(x){
     showToast('Video: tarmoq yoki CORS xatosi');
-    if(document.getElementById('s3-open')) return;
-    const b = document.createElement('button');
-    b.id = 's3-open'; b.textContent = 'Xatoni tekshirish';
-    b.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:2147483647;padding:14px 20px;border:0;border-radius:24px;background:#fff;color:#000;font-size:16px;';
-    b.onclick = ()=>{ b.remove(); window.location.href = src; };
-    document.body.appendChild(b);
-    setTimeout(()=> b.remove(), 10000);
   }
 }, true);
 
@@ -5679,7 +5672,7 @@ function rlOpenMenu(i){
 async function rlDeleteNow(i){
   const r = rlItems[i], db = getDb(); if(!r || !db || r.uid !== myUid()) return;
   try{
-    const b = db.batch(); b.delete(db.collection('reels').doc(r.id)); if(r.type === 'video' && r.mid) for(let k = 0; k < (r.total || 0); k++) b.delete(db.collection('stmedia').doc(r.mid + '-' + k));
+    const b = db.batch(); b.delete(db.collection('reels').doc(r.id)); if(r.type === 'video' && r.mid && !r.part) for(let k = 0; k < (r.total || 0); k++) b.delete(db.collection('stmedia').doc(r.mid + '-' + k));
     await b.commit(); showToast('Удалено'); rlItems.splice(i, 1); rlCur = -1; rlRender();
   }catch(e){ showToast('Не удалось удалить'); }
 }
@@ -5796,8 +5789,8 @@ async function rlFetchPage(){
     const near = page.filter(x => tms(x) <= soon).sort((a, b) => tms(a) - tms(b)), rest = page.filter(x => tms(x) > soon);
     for(let j = rest.length - 1; j > 0; j--){ const k = Math.floor(Math.random() * (j + 1)); const t = rest[j]; rest[j] = rest[k]; rest[k] = t; }
     const jp = window.rlJustPosted;
-    rlItems = rlItems.concat(near, rest).filter((x, k, a) => a.findIndex(y => y.id === x.id) === k);
-    if(jp && start === 0){ rlItems = [jp].concat(rlItems.filter(x => x.id !== jp.id)); }
+    rlItems = rlItems.concat(rlGroup(near.concat(rest))).filter((x, k, a) => a.findIndex(y => y.id === x.id) === k);
+    if(jp && start === 0){ rlItems = jp.concat(rlItems.filter(x => !jp.some(y => y.id === x.id))); }
     rlFetching = false; return start;
   }catch(e){
     rlFetching = false; rlHasMore = false;
@@ -5882,12 +5875,24 @@ async function rlActivate(i){
   if(i === rlCur) return; rlCur = i;
   document.querySelectorAll('#rl-feed video').forEach(v => { if(Number(v.dataset.i) !== i) v.pause(); });
   await rlLoad(i); if(rlCur !== i) return;
-  const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = 0; rlPlay(v); }
+  const v = document.querySelector('#rlm-' + i + ' video'); if(v){ v.currentTime = rlItems[i].clipFrom || 0; rlPlay(v); }
   rlView(i); rlLikeState(i);
   if(i + 1 < rlItems.length) rlLoad(i + 1);
   const n2 = rlItems[i + 2]; if(n2 && n2.type === 'video') stVideoUrl(n2).catch(()=>{});
   if(i + 2 < rlItems.length) rlLoad(i + 2);
   if(rlHasMore && i >= rlItems.length - 3) rlMore();
+}
+function rlIcon(box, ch, ms){
+  let c = box.querySelector('.rl-pp');
+  if(!c){ if(getComputedStyle(box).position === 'static') box.style.position = 'relative'; c = document.createElement('div'); c.className = 'rl-pp'; c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:64px;pointer-events:none;z-index:5;'; box.appendChild(c); }
+  c.textContent = ch; clearTimeout(c.t); if(ms) c.t = setTimeout(()=> c.remove(), ms);
+}
+// 1- va 2-qism lentada yonma-yon tursin
+function rlGroup(list){
+  const two = list.filter(x => x.part === 2), out = [], head = [], tail = [];
+  list.forEach(x => { if(x.part === 2) return; if(x.part === 1){ const y = two.find(t => t.mid === x.mid); if(y) out.push(x, y); else tail.push(x); } else out.push(x); });
+  two.forEach(y => { if(!out.includes(y)) head.push(y); });
+  return head.concat(out, tail);
 }
 async function rlLoad(i){
   const r = rlItems[i], box = document.getElementById('rlm-' + i); if(!r || !box || box.dataset.ok) return;
@@ -5901,8 +5906,10 @@ async function rlLoad(i){
     if(!url && await stStreamInto(r, v)) url = v.src;
     if(!url) url = await stVideoUrl(r);
     if(v.src !== url) v.src = url;
-    v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); if(p && v.duration) p.style.width = (v.currentTime / v.duration * 100) + '%'; });
-    v.addEventListener('click', ()=>{ if(v.muted){ v.muted = false; return; } v.paused ? v.play().catch(()=>{}) : v.pause(); });
+    v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); const f = r.part ? r.clipFrom : 0, len = r.part ? r.clipTo - r.clipFrom : v.duration; if(p && len) p.style.width = Math.max(0, Math.min(100, (v.currentTime - f) / len * 100)) + '%'; });
+    v.addEventListener('click', ()=>{ v.muted = false; if(v.paused){ v.play().catch(()=>{}); rlIcon(box, '▶️', 600); } else { v.pause(); rlIcon(box, '⏸️'); } });
+    v.addEventListener('play', ()=>{ const c = box.querySelector('.rl-pp'); if(c && c.textContent === '⏸️') c.remove(); });
+    if(r.part){ v.loop = false; const back = ()=>{ v.currentTime = r.clipFrom || 0; if(rlCur === i) rlPlay(v); }; v.addEventListener('loadedmetadata', ()=>{ v.currentTime = r.clipFrom || 0; }); v.addEventListener('ended', back); v.addEventListener('timeupdate', ()=>{ if(r.part === 1 && v.currentTime >= r.clipTo) back(); }); }
     if(rlCur === i) rlPlay(v);
   }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load"></div>'; const m = box.firstChild; m.textContent = 'Не удалось загрузить: ' + String((e && e.message) || e).slice(0, 60) + ' · Нажмите, чтобы повторить'; m.style.pointerEvents = 'auto'; m.onclick = async ()=>{ await rlLoad(i); const v2 = box.querySelector('video'); if(v2 && rlCur === i) rlPlay(v2); }; }
 }
@@ -6038,7 +6045,7 @@ async function rlDelete(i, el){
   if(rlDelArm !== r.id){ rlDelArm = r.id; el.textContent = 'Удалить?'; setTimeout(()=>{ if(rlDelArm === r.id){ rlDelArm = null; el.textContent = '🗑'; } }, 3000); return; }
   rlDelArm = null;
   try{
-    const b = db.batch(); b.delete(db.collection('reels').doc(r.id)); if(r.type === 'video' && r.mid) for(let k = 0; k < (r.total || 0); k++) b.delete(db.collection('stmedia').doc(r.mid + '-' + k));
+    const b = db.batch(); b.delete(db.collection('reels').doc(r.id)); if(r.type === 'video' && r.mid && !r.part) for(let k = 0; k < (r.total || 0); k++) b.delete(db.collection('stmedia').doc(r.mid + '-' + k));
     await b.commit(); showToast('Удалено'); rlItems.splice(i, 1); rlCur = -1; rlRender();
   }catch(e){ showToast('Не удалось удалить'); }
 }
@@ -6091,7 +6098,12 @@ async function rlPublishItem(item){
   if(item.type === 'image'){ d.mime = 'image/jpeg'; d.total = 0; d.data = item.img; }
   else if(item.type === 'video'){ d.mime = item.mime || 'video/webm'; d.total = item.total || 0; d.mid = item.mid; d.dur = item.dur || 10; }
   else{ d.mime = 'text/plain'; d.total = 0; d.bg = item.bg || '#075E54'; }
-  try{ const nref = db.collection('reels').doc(); await nref.set(d); window.rlOpenedAt = 0; window.rlJustPosted = Object.assign({ id: nref.id }, d); rlAnyTs = now; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
+  let docs = [d];
+  if(item.type === 'video' && d.dur >= 115){
+    const half = d.dur / 2;
+    docs = [1, 2].map(n => Object.assign({}, d, { part: n, clipFrom: n === 1 ? 0 : half, clipTo: n === 1 ? half : d.dur, dur: Math.round(half), caption: (n + '/2 ' + d.caption).slice(0, 200), createdAt: now + n - 1, expireAt: firebase.firestore.Timestamp.fromMillis(now + RL_TTL + n - 1) }));
+  }
+  try{ const batch = db.batch(), posted = docs.map(x => { const ref = db.collection('reels').doc(); batch.set(ref, x); return Object.assign({ id: ref.id }, x); }); await batch.commit(); window.rlOpenedAt = 0; window.rlJustPosted = posted; rlAnyTs = now; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
   catch(e){ showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось опубликовать'); return false; }
 }
 (function rlHook(){
