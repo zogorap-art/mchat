@@ -660,7 +660,7 @@ jobs:
                       if (fromId == null) {
                           fromId = d.get("from");
                       }
-                      showMessage(title, body == null ? "" : body, fromId);
+                      showMessage(title, body == null ? "" : body, fromId, d.get("photoUrl"));
                   }
               }
 
@@ -766,10 +766,61 @@ jobs:
                   Intent end = new Intent(IncomingCallActivity.ACTION_END);
                   end.setPackage(getPackageName());
                   sendBroadcast(end);
-                  showMessage(title, "O'tkazib yuborilgan qo'ng'iroq", "missed");
+                  showMessage(title, "O'tkazib yuborilgan qo'ng'iroq", "missed", null);
               }
 
-              private void showMessage(String title, String body, String from) {
+              private android.graphics.Bitmap avatarBitmap(String url) {
+                  if (url == null) {
+                      return null;
+                  }
+                  try {
+                      String data = url;
+                      if (url.startsWith("https://")) {
+                          java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                          c.setConnectTimeout(4000);
+                          c.setReadTimeout(4000);
+                          java.io.InputStream in = c.getInputStream();
+                          java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+                          byte[] buf = new byte[8192];
+                          int r;
+                          while ((r = in.read(buf)) > 0 && bo.size() < 900000) {
+                              bo.write(buf, 0, r);
+                          }
+                          in.close();
+                          byte[] raw = bo.toByteArray();
+                          data = new String(raw, "ISO-8859-1");
+                          if (!data.startsWith("data:")) {
+                              return circle(android.graphics.BitmapFactory.decodeByteArray(raw, 0, raw.length));
+                          }
+                      }
+                      int i = data.indexOf("base64,");
+                      if (i < 0) {
+                          return null;
+                      }
+                      byte[] img = android.util.Base64.decode(data.substring(i + 7).trim(), android.util.Base64.DEFAULT);
+                      return circle(android.graphics.BitmapFactory.decodeByteArray(img, 0, img.length));
+                  } catch (Throwable e) {
+                      return null;
+                  }
+              }
+
+              private android.graphics.Bitmap circle(android.graphics.Bitmap src) {
+                  if (src == null) {
+                      return null;
+                  }
+                  int s = Math.min(src.getWidth(), src.getHeight());
+                  android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(256, 256, android.graphics.Bitmap.Config.ARGB_8888);
+                  android.graphics.Canvas cv = new android.graphics.Canvas(out);
+                  android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+                  cv.drawCircle(128, 128, 128, p);
+                  p.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+                  int x = (src.getWidth() - s) / 2;
+                  int y = (src.getHeight() - s) / 2;
+                  cv.drawBitmap(src, new android.graphics.Rect(x, y, x + s, y + s), new android.graphics.Rect(0, 0, 256, 256), p);
+                  return out;
+              }
+
+              private void showMessage(String title, String body, String from, String photoUrl) {
                   Intent open = new Intent(this, MainActivity.class);
                   open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                   PendingIntent pi = PendingIntent.getActivity(this, 4, open, piFlags());
@@ -783,6 +834,10 @@ jobs:
                           .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                           .setAutoCancel(true)
                           .setContentIntent(pi);
+                  android.graphics.Bitmap face = avatarBitmap(photoUrl);
+                  if (face != null) {
+                      nb.setLargeIcon(face);
+                  }
                   NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                   if (nm != null) {
                       int id = (from == null ? "msg" : from).hashCode();
