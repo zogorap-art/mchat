@@ -1506,6 +1506,14 @@ function saveChats(){
   }catch(e){}
 }
 
+function chatWhen(c){
+  if(!c.ts) return c.time || '';
+  const d = new Date(c.ts), n = new Date(), ru = (()=>{ try{ return curLang() === 'ru'; }catch(e){ return false; } })();
+  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const p = x => String(x).padStart(2, '0');
+  const day = days === 0 ? (ru ? 'Сегодня' : 'Bugun') : days === 1 ? (ru ? 'Вчера' : 'Kecha') : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+  return day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
 function renderChatList(){
   const list = document.getElementById('chat-list');
   list.innerHTML = pushBannerHtml() + (chats.length ? '' : '<div class="nc-note" style="padding:28px 24px;text-align:center;">Hozircha suhbat yo\'q. Pastdagi yangi suhbat tugmasi orqali do\'stingizni telefon raqami bilan toping.</div>') + chats.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c => `
@@ -6375,14 +6383,6 @@ function pfEdit(src){
 .input-bar{ background:transparent; position:relative; z-index:6; }
 </style>
 <script>
-function chatWhen(c){
-  if(!c.ts) return c.time || '';
-  const d = new Date(c.ts), n = new Date(), ru = curLang() === 'ru';
-  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  const p = x => String(x).padStart(2, '0');
-  const day = days === 0 ? (ru ? 'Сегодня' : 'Bugun') : days === 1 ? (ru ? 'Вчера' : 'Kecha') : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
-  return day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
-}
 (function(){
   /* onlayn / oflayn nuqtasi */
   const seen = {};
