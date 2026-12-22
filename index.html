@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html lang="uz">
+<html lang="uz" translate="no" class="notranslate">
 <head>
+<meta name="google" content="notranslate">
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://m-chat.zogorap.workers.dev">
 <link rel="dns-prefetch" href="https://m-chat.zogorap.workers.dev">
@@ -1509,11 +1510,11 @@ function renderChatList(){
   const list = document.getElementById('chat-list');
   list.innerHTML = pushBannerHtml() + (chats.length ? '' : '<div class="nc-note" style="padding:28px 24px;text-align:center;">Hozircha suhbat yo\'q. Pastdagi yangi suhbat tugmasi orqali do\'stingizni telefon raqami bilan toping.</div>') + chats.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c => `
     <div class="chat-item" data-id="${c.id}">
-      <img class="avatar${stRingCls(c.peerUid)}" src="${c.avatar}">
+      <span class="pr-wrap"><img class="avatar${stRingCls(c.peerUid)}" src="${c.avatar}"><i class="pr-dot" data-uid="${escHtml(c.peerUid||'')}"></i></span>
       <div class="chat-info">
         <div class="chat-row1">
           <div class="chat-name">${escHtml(c.name)}</div>
-          <div class="chat-time ${c.unread>0?'unread':''}">${c.time}</div>
+          <div class="chat-time ${c.unread>0?'unread':''}">${chatWhen(c)}</div>
         </div>
         <div class="chat-row2">
           <div class="chat-msg">${escHtml(c.last)}</div>
@@ -6364,6 +6365,85 @@ function pfEdit(src){
   const orig = applyLang;
   applyLang = function(){ orig(); tx(); };
   tx();
+})();
+</script>
+<style>
+.pr-wrap{ position:relative; flex:none; display:inline-flex; }
+.pr-dot{ position:absolute; right:0; bottom:0; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; display:none; }
+.screen .bottom-nav{ position:absolute; left:0; right:0; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:4; background:#dfe3e6; touch-action:none; user-select:none; }
+.screen .nav-btn{ border-radius:20px; } .screen .nav-btn.hover{ background:rgba(255,255,255,.85); }
+.input-bar{ background:transparent; position:relative; z-index:6; }
+</style>
+<script>
+function chatWhen(c){
+  if(!c.ts) return c.time || '';
+  const d = new Date(c.ts), n = new Date(), ru = curLang() === 'ru';
+  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const p = x => String(x).padStart(2, '0');
+  const day = days === 0 ? (ru ? 'Сегодня' : 'Bugun') : days === 1 ? (ru ? 'Вчера' : 'Kecha') : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+  return day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+(function(){
+  /* onlayn / oflayn nuqtasi */
+  const seen = {};
+  const head = document.getElementById('detail-avatar');
+  const wrap = document.createElement('span'); wrap.className = 'pr-wrap'; head.before(wrap); wrap.appendChild(head);
+  const hd = document.createElement('i'); hd.className = 'pr-dot'; wrap.appendChild(hd);
+  function paint(){
+    const chat = chats.find(c => c.id === activeChatId);
+    hd.dataset.uid = (chat && chat.peerUid) || '';
+    document.querySelectorAll('.pr-dot').forEach(el => {
+      const v = seen[el.dataset.uid]; if(v === undefined){ el.style.display = 'none'; return; }
+      el.style.display = 'block'; el.style.background = v ? '#22c55e' : '#ef4444';
+    });
+  }
+  async function poll(){
+    const db = getDb(); if(!db || document.hidden) return;
+    const ids = [...new Set(chats.map(c => c.peerUid).filter(Boolean))];
+    await Promise.all(ids.map(async u => {
+      try{ const d = await db.collection('presence').doc(u).get(), x = d.exists ? d.data() : null; seen[u] = !!(x && x.vis === '1' && Date.now() - Number(x.t) < 90000); }catch(e){}
+    }));
+    paint();
+  }
+  new MutationObserver(paint).observe(document.getElementById('chat-list'), { childList: true });
+  new MutationObserver(() => { paint(); poll(); }).observe(document.getElementById('detail-name'), { childList: true, characterData: true, subtree: true });
+  setInterval(poll, 30000); setTimeout(poll, 3000); document.addEventListener('visibilitychange', poll);
+
+  /* pastki menyu: ikonkalar va barmoqni surib o'tish */
+  const IC = {
+    chats:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>',
+    status:'<circle cx="12" cy="12" r="9" stroke-dasharray="11 3"/><circle cx="12" cy="12" r="3.5"/>',
+    calls:'<path d="M5 4h3.5l1.8 4.5-2.3 1.4a12 12 0 0 0 6.1 6.1l1.4-2.3L20 15.5V19a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+    settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/>'
+  };
+  document.querySelectorAll('.bottom-nav [data-nav]').forEach(b => {
+    const svg = b.querySelector('svg'); if(!svg || !IC[b.dataset.nav]) return;
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.innerHTML = IC[b.dataset.nav];
+  });
+  document.querySelectorAll('.bottom-nav').forEach(nav => {
+    let start = null, cur = null;
+    const at = e => { const r = nav.getBoundingClientRect(), all = nav.querySelectorAll('.nav-btn'); return all[Math.max(0, Math.min(all.length - 1, Math.floor((e.clientX - r.left) / r.width * all.length)))]; };
+    const mark = b => nav.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('hover', x === b));
+    nav.addEventListener('pointerdown', e => { start = cur = at(e); nav.setPointerCapture(e.pointerId); mark(cur); });
+    nav.addEventListener('pointermove', e => { if(start){ cur = at(e); mark(cur); } });
+    nav.addEventListener('pointerup', () => { const b = cur; start = cur = null; mark(null); if(b) b.click(); });
+    nav.addEventListener('pointercancel', () => { start = cur = null; mark(null); });
+    /* menyu ostida oq joy qolmasligi uchun kontent uning orqasigacha tushadi */
+    [...nav.parentElement.children].forEach(el => {
+      const cs = getComputedStyle(el);
+      if(el !== nav && /auto|scroll/.test(cs.overflowY)) el.style.paddingBottom = '90px';
+      else if(/(^|[ -])fab/.test(el.className) && !el.classList.contains('st-fab') && parseFloat(cs.bottom) < 90) el.style.bottom = 'calc(92px + env(safe-area-inset-bottom))';
+    });
+  });
+
+  /* yozish paneli: orqasida chat foni ko'rinsin */
+  const bar = document.querySelector('.input-bar'), msgs = bar && bar.previousElementSibling;
+  if(msgs && window.ResizeObserver) new ResizeObserver(() => {
+    const h = bar.offsetHeight; if(!h) return;
+    bar.style.marginTop = -h + 'px'; msgs.style.paddingBottom = (h + 8) + 'px';
+  }).observe(bar);
+  renderChatList();
 })();
 </script>
 </body>
