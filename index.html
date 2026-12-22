@@ -1036,7 +1036,7 @@ if ('serviceWorker' in navigator) {
   .rl-cmbg.kb .rl-cmbox{ height:82%; }
   .rl-cmbox{ height:64%; background:#fff; color:#111; border-radius:18px 18px 0 0; display:flex; flex-direction:column; }
   .rl-cmhead{ display:flex; justify-content:space-between; align-items:center; padding:14px 18px; font-size:16px; border-bottom:1px solid #eee; } .rl-cmhead i{ font-style:normal; font-size:20px; }
-  .rl-cmlist{ flex:1; overflow-y:auto; padding:6px 18px; } .rl-cmrow{ padding:8px 0; font-size:14px; line-height:1.4; } .rl-cmrow b{ display:block; font-size:13px; color:#1FA350; }
+  .rl-cmlist{ flex:1; overflow-y:auto; padding:6px 18px; } .rl-cmrow{ padding:8px 0; font-size:14px; line-height:1.4; } .rl-cmrow b{ font-size:14px; color:#1FA350; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .rl-cmtop{ display:flex; align-items:center; gap:10px; margin-bottom:4px; } .rl-cmav{ width:36px; height:36px; border-radius:50%; object-fit:cover; flex:none; } .rl-cmtop small{ font-size:12px; color:#888; flex:none; } .rl-cmrow span{ display:block; word-break:break-word; }
   .rl-cmin{ display:flex; gap:8px; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid #eee; }
   .rl-cmin input{ flex:1; min-width:0; border:none; outline:none; background:#f0f2f5; border-radius:20px; padding:11px 14px; font-size:15px; } .rl-cmin button{ width:44px; border:none; border-radius:50%; background:#1FA350; color:#fff; font-size:18px; }
 
@@ -5884,8 +5884,8 @@ async function rlActivate(i){
 }
 function rlIcon(box, ch, ms){
   let c = box.querySelector('.rl-pp');
-  if(!c){ if(getComputedStyle(box).position === 'static') box.style.position = 'relative'; c = document.createElement('div'); c.className = 'rl-pp'; c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:64px;pointer-events:none;z-index:5;'; box.appendChild(c); }
-  c.textContent = ch; clearTimeout(c.t); if(ms) c.t = setTimeout(()=> c.remove(), ms);
+  if(!c){ if(getComputedStyle(box).position === 'static') box.style.position = 'relative'; c = document.createElement('div'); c.className = 'rl-pp'; c.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);box-shadow:0 6px 24px rgba(0,0,0,.25),inset 0 1px 8px rgba(255,255,255,.25);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);pointer-events:none;z-index:5;'; box.appendChild(c); }
+  c.dataset.k = ch; c.innerHTML = '<svg width="38" height="38" viewBox="0 0 24 24" fill="#fff"><path d="' + (ch === '⏸️' ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z') + '"/></svg>'; clearTimeout(c.t); if(ms) c.t = setTimeout(()=> c.remove(), ms);
 }
 // 1- va 2-qism lentada yonma-yon tursin
 function rlGroup(list){
@@ -5908,7 +5908,7 @@ async function rlLoad(i){
     if(v.src !== url) v.src = url;
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); const f = r.part ? r.clipFrom : 0, len = r.part ? r.clipTo - r.clipFrom : v.duration; if(p && len) p.style.width = Math.max(0, Math.min(100, (v.currentTime - f) / len * 100)) + '%'; });
     v.addEventListener('click', ()=>{ v.muted = false; if(v.paused){ v.play().catch(()=>{}); rlIcon(box, '▶️', 600); } else { v.pause(); rlIcon(box, '⏸️'); } });
-    v.addEventListener('play', ()=>{ const c = box.querySelector('.rl-pp'); if(c && c.textContent === '⏸️') c.remove(); });
+    v.addEventListener('play', ()=>{ const c = box.querySelector('.rl-pp'); if(c && c.dataset.k === '⏸️') c.remove(); });
     if(r.part){ v.loop = false; const back = ()=>{ v.currentTime = r.clipFrom || 0; if(rlCur === i) rlPlay(v); }; v.addEventListener('loadedmetadata', ()=>{ v.currentTime = r.clipFrom || 0; }); v.addEventListener('ended', back); v.addEventListener('timeupdate', ()=>{ if(v.currentTime >= r.clipTo) back(); }); }
     if(rlCur === i) rlPlay(v);
   }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load"></div>'; const m = box.firstChild; m.textContent = 'Не удалось загрузить: ' + String((e && e.message) || e).slice(0, 60) + ' · Нажмите, чтобы повторить'; m.style.pointerEvents = 'auto'; m.onclick = async ()=>{ await rlLoad(i); const v2 = box.querySelector('video'); if(v2 && rlCur === i) rlPlay(v2); }; }
@@ -6018,13 +6018,23 @@ function rlView(i){
   try{ const u = myUid(); if(u) getDb().collection('reels').doc(r.id).collection('views').doc(u).set({ uid: u, name: (localStorage.getItem('mchat_name') || '').slice(0, 60), t: Date.now() }).catch(()=>{}); }catch(e){}
   try{ getDb().collection('reels').doc(r.id).update({ viewCount: firebase.firestore.FieldValue.increment(1) }).catch(()=>{}); }catch(e){}
 }
-function rlCmRow(c){ return '<div class="rl-cmrow"><b>' + escHtml(c.name || 'Пользователь') + '</b><span>' + escHtml(c.text || '') + '</span></div>'; }
+const rlCmPhotos = {};
+function rlCmRow(c){ return '<div class="rl-cmrow"><div class="rl-cmtop"><img class="rl-cmav" data-uid="' + escHtml(c.uid || '') + '" src="' + escHtml(rlAvatar({ uid: c.uid, photo: rlCmPhotos[c.uid] }, myUid())) + '" alt=""><b>' + escHtml(c.name || 'Пользователь') + '</b><small>' + escHtml(rlAgoLabel(c)) + '</small></div><span>' + escHtml(c.text || '') + '</span></div>'; }
+async function rlCmFill(list){
+  const ids = [...new Set([...list.querySelectorAll('.rl-cmav')].map(x => x.dataset.uid))].filter(u => u && u !== myUid());
+  await Promise.all(ids.map(async u => {
+    try{ if(!(u in rlCmPhotos)){ const d = await getDb().collection('users').doc(u).get(); rlCmPhotos[u] = d.exists ? ((d.data() || {}).photo || '') : ''; }
+      if(rlCmPhotos[u]) list.querySelectorAll('.rl-cmav').forEach(im => { if(im.dataset.uid === u) im.src = safePhoto(rlCmPhotos[u]); });
+    }catch(e){}
+  }));
+}
 async function rlOpenComments(i){
   rlCmIdx = i; const r = rlItems[i], list = document.getElementById('rl-cm-list');
   document.getElementById('rl-cm').style.display = ''; list.innerHTML = '<div class="rl-load" style="position:static;padding:20px">Загрузка...</div>';
   try{
     const s = await getDb().collection('reels').doc(r.id).collection('comments').orderBy('createdAt', 'desc').limit(50).get();
     list.innerHTML = s.empty ? '<div class="rl-load" style="position:static;padding:20px">Комментариев пока нет</div>' : s.docs.map(d => rlCmRow(d.data())).join('');
+    rlCmFill(list);
   }catch(e){ list.innerHTML = '<div class="rl-load" style="position:static;padding:20px">Не удалось загрузить</div>'; }
 }
 async function rlSendComment(){
