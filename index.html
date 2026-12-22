@@ -5086,7 +5086,7 @@ async function stPostVideo(file, scope){
   try{
     const vi = await videoInfo(file);
     const maxDur = reel ? 120 : 60, cap = reel ? 22 * 1024 * 1024 : 12 * 1024 * 1024;
-    if((vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
+    if(!reel && (vi.duration || 0) > maxDur + 1){ showToast(reel ? 'Видео не длиннее 2 минут' : 'Видео не длиннее 1 минуты'); return; }
     let blob = file, mime = guessMime(file);
     showVidProg('Подготовка видео... 0%');
     let s3key = '';
@@ -5909,7 +5909,7 @@ async function rlLoad(i){
     v.addEventListener('timeupdate', ()=>{ const p = document.querySelector('#rlprog-' + i + ' i'); const f = r.part ? r.clipFrom : 0, len = r.part ? r.clipTo - r.clipFrom : v.duration; if(p && len) p.style.width = Math.max(0, Math.min(100, (v.currentTime - f) / len * 100)) + '%'; });
     v.addEventListener('click', ()=>{ v.muted = false; if(v.paused){ v.play().catch(()=>{}); rlIcon(box, '▶️', 600); } else { v.pause(); rlIcon(box, '⏸️'); } });
     v.addEventListener('play', ()=>{ const c = box.querySelector('.rl-pp'); if(c && c.textContent === '⏸️') c.remove(); });
-    if(r.part){ v.loop = false; const back = ()=>{ v.currentTime = r.clipFrom || 0; if(rlCur === i) rlPlay(v); }; v.addEventListener('loadedmetadata', ()=>{ v.currentTime = r.clipFrom || 0; }); v.addEventListener('ended', back); v.addEventListener('timeupdate', ()=>{ if(r.part === 1 && v.currentTime >= r.clipTo) back(); }); }
+    if(r.part){ v.loop = false; const back = ()=>{ v.currentTime = r.clipFrom || 0; if(rlCur === i) rlPlay(v); }; v.addEventListener('loadedmetadata', ()=>{ v.currentTime = r.clipFrom || 0; }); v.addEventListener('ended', back); v.addEventListener('timeupdate', ()=>{ if(v.currentTime >= r.clipTo) back(); }); }
     if(rlCur === i) rlPlay(v);
   }catch(e){ box.dataset.ok = ''; box.innerHTML = '<div class="rl-load"></div>'; const m = box.firstChild; m.textContent = 'Не удалось загрузить: ' + String((e && e.message) || e).slice(0, 60) + ' · Нажмите, чтобы повторить'; m.style.pointerEvents = 'auto'; m.onclick = async ()=>{ await rlLoad(i); const v2 = box.querySelector('video'); if(v2 && rlCur === i) rlPlay(v2); }; }
 }
@@ -6099,9 +6099,9 @@ async function rlPublishItem(item){
   else if(item.type === 'video'){ d.mime = item.mime || 'video/webm'; d.total = item.total || 0; d.mid = item.mid; d.dur = item.dur || 10; }
   else{ d.mime = 'text/plain'; d.total = 0; d.bg = item.bg || '#075E54'; }
   let docs = [d];
-  if(item.type === 'video' && d.dur >= 115){
-    const half = d.dur / 2;
-    docs = [1, 2].map(n => Object.assign({}, d, { part: n, clipFrom: n === 1 ? 0 : half, clipTo: n === 1 ? half : d.dur, dur: Math.round(half), caption: (n + '/2 ' + d.caption).slice(0, 200), createdAt: now + n - 1, expireAt: firebase.firestore.Timestamp.fromMillis(now + RL_TTL + n - 1) }));
+  if(item.type === 'video' && d.dur >= 120){
+    const half = 60;
+    docs = [1, 2].map(n => Object.assign({}, d, { part: n, clipFrom: n === 1 ? 0 : half, clipTo: n * half, dur: Math.round(half), caption: (n + '/2 ' + d.caption).slice(0, 200), createdAt: now + n - 1, expireAt: firebase.firestore.Timestamp.fromMillis(now + RL_TTL + n - 1) }));
   }
   try{ const batch = db.batch(), posted = docs.map(x => { const ref = db.collection('reels').doc(); batch.set(ref, x); return Object.assign({ id: ref.id }, x); }); await batch.commit(); window.rlOpenedAt = 0; window.rlJustPosted = posted; rlAnyTs = now; try{ stRenderList(); }catch(e){} showToast('Опубликовано в Reels'); return true; }
   catch(e){ showToast(e && e.code === 'permission-denied' ? 'Обновите правила Firestore (reels)' : 'Не удалось опубликовать'); return false; }
