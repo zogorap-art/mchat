@@ -1691,9 +1691,17 @@ function voiceWaveBars(seed){
   return bars;
 }
 
+function msgTick(m){
+  if(m.from !== 'out') return '';
+  return ' <svg class="tick' + (m.read ? ' seen' : '') + '" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (m.read ? '<path d="M1.5 8.5l4.5 4.5L15 3.5"/><path d="M11 12.5l1 .5 10-9.5"/>' : '<path d="M5 8.5l4.5 4.5L19 3.5"/>') + '</svg>';
+}
+function chatHead(){
+  let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+  return '<div class="day-chip">' + (ru ? 'СЕГОДНЯ' : 'BUGUN') + '</div><div class="sys-note"><svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>' + (ru ? 'Сообщения и голосовые сообщения автоматически удаляются через 24 часа (фото и видео тоже).' : 'Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o\u2018chadi (rasm va videolar ham).') + '</div>';
+}
 function renderMessages(chat){
   const wrap = document.getElementById('messages');
-  wrap.innerHTML = '<div class="day-chip">BUGUN</div>' + '<div class="sys-note">⏳ Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o\'chadi (rasm va videolar ham).</div>' + chat.messages.map((m,i) => {
+  wrap.innerHTML = chatHead() + chat.messages.map((m,i) => {
     if(m.type === 'voice'){
       return `
     <div class="bubble-row ${m.from==='out'?'out':''}">
@@ -1704,7 +1712,7 @@ function renderMessages(chat){
           <div class="voice-duration">${m.duration || '0:00'}</div>
           <audio data-role="audio" id="voice-${chat.id}-${i}" src="${m.audio}" preload="none"></audio>
         </div>
-        <span class="bubble-meta">${m.time}${m.from==='out' ? (m.read ? ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12l5 5L18 6"/><path d="M9 12l5 5L28 3" transform="translate(-8)"/></svg>' : '') : ''}</span>
+        <span class="bubble-meta">${m.time}${msgTick(m)}</span>
       </div>
     </div>
   `;
@@ -1714,7 +1722,7 @@ function renderMessages(chat){
     <div class="bubble-row ${m.from==='out'?'out':''}">
       <div class="bubble ${m.from}" style="padding:4px 4px 6px 4px;">
         ${mediaInnerHtml(m)}
-        <span class="bubble-meta" style="padding-right:4px;">${m.time}${m.from==='out' ? (m.read ? ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12l5 5L18 6"/><path d="M9 12l5 5L28 3" transform="translate(-8)"/></svg>' : '') : ''}</span>
+        <span class="bubble-meta" style="padding-right:4px;">${m.time}${msgTick(m)}</span>
       </div>
     </div>
   `;
@@ -1723,7 +1731,7 @@ function renderMessages(chat){
     <div class="bubble-row ${m.from==='out'?'out':''}">
       <div class="bubble ${m.from}">
         <span class="bubble-text"${m.fkey ? ` data-fkey="${m.fkey}" style="cursor:pointer;text-decoration:underline;"` : ''}>${escHtml(m.text)}</span>
-        <span class="bubble-meta">${m.time}${m.from==='out' ? (m.read ? ' <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12l5 5L18 6"/><path d="M9 12l5 5L28 3" transform="translate(-8)"/></svg>' : '') : ''}</span>
+        <span class="bubble-meta">${m.time}${msgTick(m)}</span>
       </div>
     </div>
   `;
@@ -6524,6 +6532,67 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   new MutationObserver(fill).observe(document.getElementById('chat-list'), { childList: true });
   new MutationObserver(fill).observe(document.getElementById('screen-calls'), { attributes: true, attributeFilter: ['class'] });
   setTimeout(fill, 2500); fill();
+})();
+</script>
+<style>
+.bubble-meta svg.tick{ width:19px; height:13px; vertical-align:-1px; color:#8a9499; } .bubble-meta svg.tick.seen{ color:#34B7F1; }
+.media-vid{ width:auto; height:auto; max-width:min(72vw,300px); max-height:60vh; background:transparent; }
+.input-pill, #msg-input{ min-width:0; } .send-btn{ width:52px; height:52px; margin-right:2px; } .send-btn svg{ width:26px; height:26px; }
+#clip-btn{ flex:none; cursor:pointer; }
+</style>
+<script>
+(function(){
+  const msgs = document.getElementById('messages'), img = document.getElementById('attach-btn'), input = document.getElementById('media-input');
+  /* video ramkasi videoning o'lchamiga moslashadi */
+  function fitPh(){
+    msgs.querySelectorAll('.media-vid-ph:not([data-fit])').forEach(el => {
+      el.dataset.fit = '1';
+      const m = /url\("?(data:[^")]+)/.exec(el.style.backgroundImage || ''); if(!m) return;
+      const t = new Image();
+      t.onload = () => { const max = Math.min(innerWidth * 0.72, 300), k = Math.min(max / t.width, innerHeight * 0.6 / t.height); el.style.width = Math.round(t.width * k) + 'px'; el.style.height = Math.round(t.height * k) + 'px'; };
+      t.src = m[1];
+    });
+  }
+  new MutationObserver(fitPh).observe(msgs, { childList: true, subtree: true });
+  /* rasm tugmasi: telefon galereyasi */
+  img.addEventListener('click', () => { input.accept = 'image/*,video/*'; }, true);
+  /* qisqich tugmasi: PDF va joylashuv */
+  const clip = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  clip.id = 'clip-btn'; clip.setAttribute('viewBox', '0 0 24 24'); clip.setAttribute('fill', 'none'); clip.setAttribute('stroke', 'currentColor'); clip.setAttribute('stroke-width', '2'); clip.setAttribute('stroke-linecap', 'round'); clip.setAttribute('stroke-linejoin', 'round');
+  clip.innerHTML = '<path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3"/>';
+  img.after(clip);
+  const sizeClip = () => { const c = getComputedStyle(img); clip.style.width = c.width; clip.style.height = c.height; clip.style.margin = c.margin; clip.style.color = c.color; };
+  sizeClip();
+  function sendPlace(){
+    const chat = chats.find(c => c.id === activeChatId); if(!chat) return;
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    if(!navigator.geolocation){ showToast(ru ? 'Геолокация недоступна' : 'Joylashuv mavjud emas'); return; }
+    showToast(ru ? 'Определяем местоположение…' : 'Joylashuv aniqlanmoqda…');
+    navigator.geolocation.getCurrentPosition(
+      p => sendToFirestore(chat, { type: 'text', text: '\ud83d\udccd https://maps.google.com/?q=' + p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6) }),
+      () => showToast(ru ? 'Разрешите доступ к местоположению' : 'Joylashuvga ruxsat bering'),
+      { enableHighAccuracy: true, timeout: 15000 });
+  }
+  clip.addEventListener('click', () => {
+    if(activeChatId === null) return;
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    const bg = document.createElement('div');
+    bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;';
+    const item = (k, color, path, label) => '<button data-k="' + k + '" style="border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:#111"><span style="width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + color + '"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px">' + path + '</svg></span>' + label + '</button>';
+    bg.innerHTML = '<div style="width:100%;background:#fff;border-radius:24px 24px 0 0;padding:22px 16px calc(26px + env(safe-area-inset-bottom));display:flex;justify-content:space-around">'
+      + item('pdf', '#7c3aed', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 17h5"/>', ru ? 'PDF файл' : 'PDF fayl')
+      + item('geo', '#16a34a', '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', ru ? 'Геолокация' : 'Joylashuv') + '</div>';
+    document.body.appendChild(bg);
+    bg.onclick = e => {
+      const b = e.target.closest('[data-k]'); bg.remove(); if(!b) return;
+      if(b.dataset.k === 'pdf'){ input.accept = 'application/pdf'; input.click(); } else sendPlace();
+    };
+  });
+  msgs.addEventListener('click', e => {
+    const t = e.target.closest('.bubble-text'); if(!t) return;
+    const m = /^\ud83d\udccd (https:\/\/maps\.google\.com\/\?q=-?[\d.]+,-?[\d.]+)$/.exec(t.textContent);
+    if(m) window.open(m[1], '_blank');
+  });
 })();
 </script>
 </body>
