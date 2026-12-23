@@ -1563,7 +1563,7 @@ function renderCalls(){
   }
   el.innerHTML = callLog.map((c,i) => `
     <div class="call-row">
-      <img class="avatar" src="${escHtml(safePhoto(c.avatar))}" style="width:44px;height:44px;">
+      <img class="avatar" src="${escHtml(safePhoto((chats.find(x => x.peerUid === c.peerUid) || {}).avatar || c.avatar))}" style="width:44px;height:44px;object-fit:cover;border-radius:50%;">
       <div class="call-info">
         <div class="call-name" style="${c.missed?'color:#EA4335':''}">${escHtml(c.name || 'Foydalanuvchi')}</div>
         <div class="call-meta ${c.missed?'missed':''}">
@@ -6379,6 +6379,7 @@ function pfEdit(src){
 .pr-wrap{ position:relative; flex:none; display:inline-flex; }
 .pr-dot{ position:absolute; right:0; bottom:0; width:14px; height:14px; border-radius:50%; border:2px solid #fff; box-sizing:border-box; display:none; }
 .screen .bottom-nav{ position:absolute; left:0; right:0; bottom:calc(8px + env(safe-area-inset-bottom)); z-index:4; background:#dfe3e6; touch-action:none; user-select:none; }
+.screen .bottom-nav{ background:rgba(255,255,255,.38); -webkit-backdrop-filter:blur(18px) saturate(180%); backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(255,255,255,.75); box-shadow:0 8px 28px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.06); }
 .screen .nav-btn{ border-radius:20px; } .screen .nav-btn.hover{ background:rgba(255,255,255,.85); }
 .input-bar{ background:transparent; position:relative; z-index:6; }
 </style>
@@ -6444,6 +6445,23 @@ function pfEdit(src){
     bar.style.marginTop = -h + 'px'; msgs.style.paddingBottom = (h + 8) + 'px';
   }).observe(bar);
   renderChatList();
+})();
+</script>
+<script>
+(function(){
+  const scr = document.getElementById('screen-calls'), list = document.getElementById('calls-list');
+  if(!scr || !list) return;
+  const title = scr.querySelector('.brand-name'), btn = scr.querySelector('.icon-btn');
+  const box = document.createElement('input');
+  box.type = 'search'; box.style.cssText = 'display:none;margin:10px 14px 4px;padding:11px 16px;border:0;border-radius:14px;background:#eef1f3;font-size:15px;outline:none;flex:none;';
+  list.before(box);
+  function tx(){ const ru = curLang() === 'ru'; title.textContent = ru ? 'Звонки' : 'Qo\u2018ng\u2018iroqlar'; box.placeholder = ru ? 'Поиск' : 'Qidirish'; }
+  function filter(){ const q = box.value.trim().toLowerCase(); list.querySelectorAll('.call-row').forEach(r => { r.style.display = r.querySelector('.call-name').textContent.toLowerCase().includes(q) ? '' : 'none'; }); }
+  if(btn) btn.addEventListener('click', () => { const open = box.style.display === 'none'; box.style.display = open ? 'block' : 'none'; if(open) box.focus(); else { box.value = ''; filter(); } });
+  box.addEventListener('input', filter);
+  new MutationObserver(filter).observe(list, { childList: true });
+  const orig = applyLang; applyLang = function(){ orig(); tx(); renderCalls(); };
+  tx(); renderCalls();
 })();
 </script>
 </body>
