@@ -1542,11 +1542,12 @@ function renderChatList(){
 }
 
 function fmtCallTime(ts){
+  let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
   const d = new Date(ts), n = new Date();
   const y = new Date(); y.setDate(n.getDate() - 1);
   const t = pad(d.getHours()) + ':' + pad(d.getMinutes());
-  if(d.toDateString() === n.toDateString()) return 'Bugun, ' + t;
-  if(d.toDateString() === y.toDateString()) return 'Kecha, ' + t;
+  if(d.toDateString() === n.toDateString()) return (ru ? 'Сегодня, ' : 'Bugun, ') + t;
+  if(d.toDateString() === y.toDateString()) return (ru ? 'Вчера, ' : 'Kecha, ') + t;
   return pad(d.getDate()) + '.' + pad(d.getMonth()+1) + ', ' + t;
 }
 function addCallLog(entry){
@@ -1568,7 +1569,7 @@ function renderCalls(){
         <div class="call-name" style="${c.missed?'color:#EA4335':''}">${escHtml(c.name || 'Foydalanuvchi')}</div>
         <div class="call-meta ${c.missed?'missed':''}">
           <svg viewBox="0 0 24 24" fill="currentColor">${c.type==='in' ? '<path d="M4 12l6-6v4h10v4H10v4z"/>' : '<path d="M20 12l-6-6v4H4v4h10v4z"/>'}</svg>
-          ${fmtCallTime(c.ts)}${c.video ? ' · video' : ''}
+          ${fmtCallTime(c.ts)}
         </div>
       </div>
       <div class="call-icon-btn" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 10l5 5-5 5"/><path d="M4 4v7a4 4 0 0 0 4 4h12"/></svg></div>
@@ -6423,13 +6424,22 @@ function pfEdit(src){
     svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round'); svg.innerHTML = IC[b.dataset.nav];
   });
   document.querySelectorAll('.bottom-nav').forEach(nav => {
-    let start = null, cur = null;
-    const at = e => { const r = nav.getBoundingClientRect(), all = nav.querySelectorAll('.nav-btn'); return all[Math.max(0, Math.min(all.length - 1, Math.floor((e.clientX - r.left) / r.width * all.length)))]; };
-    const mark = b => nav.querySelectorAll('.nav-btn').forEach(x => x.classList.toggle('hover', x === b));
-    nav.addEventListener('pointerdown', e => { start = cur = at(e); nav.setPointerCapture(e.pointerId); mark(cur); });
-    nav.addEventListener('pointermove', e => { if(start){ cur = at(e); mark(cur); } });
-    nav.addEventListener('pointerup', () => { const b = cur; start = cur = null; mark(null); if(b) b.click(); });
-    nav.addEventListener('pointercancel', () => { start = cur = null; mark(null); });
+    const all = [...nav.querySelectorAll('.nav-btn')], n = all.length;
+    const ind = document.createElement('span'); ind.className = 'nav-ind'; nav.prepend(ind);
+    let drag = false, idx = 0;
+    const place = f => { ind.style.width = 'calc((100% - 12px) / ' + n + ')'; ind.style.left = 'calc(6px + (100% - 12px) * ' + (f / n) + ')'; };
+    const active = () => Math.max(0, all.findIndex(b => b.classList.contains('active')));
+    const move = e => {
+      const r = nav.getBoundingClientRect(), f = Math.max(0, Math.min(n - 1, (e.clientX - r.left - 6) / ((r.width - 12) / n) - 0.5));
+      idx = Math.round(f); place(f); all.forEach((b, k) => b.classList.toggle('hover', k === idx));
+    };
+    const end = go => { if(!drag) return; drag = false; ind.classList.remove('drag'); all.forEach(b => b.classList.remove('hover')); const b = all[idx]; place(active()); if(go && b) b.click(); };
+    place(active());
+    nav.addEventListener('pointerdown', e => { drag = true; nav.setPointerCapture(e.pointerId); ind.classList.add('drag'); move(e); });
+    nav.addEventListener('pointermove', e => { if(drag) move(e); });
+    nav.addEventListener('pointerup', () => end(true));
+    nav.addEventListener('pointercancel', () => end(false));
+    all.forEach(b => new MutationObserver(() => { if(!drag) place(active()); }).observe(b, { attributes: true, attributeFilter: ['class'] }));
     /* menyu ostida oq joy qolmasligi uchun kontent uning orqasigacha tushadi */
     [...nav.parentElement.children].forEach(el => {
       const cs = getComputedStyle(el);
@@ -6462,6 +6472,47 @@ function pfEdit(src){
   new MutationObserver(filter).observe(list, { childList: true });
   const orig = applyLang; applyLang = function(){ orig(); tx(); renderCalls(); };
   tx(); renderCalls();
+})();
+</script>
+<style>
+img{ -webkit-touch-callout:none; -webkit-user-drag:none; -webkit-user-select:none; user-select:none; }
+.screen .bottom-nav{ margin:0 22px calc(2px + env(safe-area-inset-bottom)); padding:6px; border-radius:40px; background:rgba(32,34,36,.82); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%); box-shadow:0 10px 30px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.12); }
+.screen .nav-btn{ color:#e8eaed; position:relative; z-index:1; border-radius:32px; background:transparent; }
+.screen .nav-btn.hover{ background:transparent; }
+.screen .nav-btn.active, .screen .nav-btn.hover{ color:#2ecc71; }
+.screen .nav-btn.active::after{ display:none; }
+.nav-ind{ position:absolute; top:6px; bottom:6px; border-radius:32px; background:rgba(255,255,255,.14); pointer-events:none; transition:left .28s cubic-bezier(.3,1.4,.5,1), transform .2s; }
+.nav-ind.drag{ transition:transform .2s; transform:scale(1.08); background:rgba(255,255,255,.22); }
+</style>
+<script>
+/* rasm ustida bosib turilganda brauzer menyusi chiqmasin */
+document.addEventListener('contextmenu', e => { if(!e.target.closest('input, textarea, [contenteditable="true"]')) e.preventDefault(); });
+/* qo'ng'iroqlar ro'yxatida foydalanuvchi rasmi */
+(function(){
+  const list = document.getElementById('calls-list'), found = {};
+  const good = p => p && p !== LOGO && safePhoto(p) !== LOGO;
+  async function fill(){
+    const rows = [...list.querySelectorAll('.call-row')];
+    for(let i = 0; i < rows.length; i++){
+      const c = callLog[i], img = rows[i].querySelector('img.avatar'); if(!c || !img) continue;
+      const key = c.peerUid || c.name;
+      const chat = chats.find(x => ((c.peerUid && x.peerUid === c.peerUid) || x.name === c.name) && good(x.avatar));
+      let p = chat ? chat.avatar : found[key];
+      if(!p){
+        try{
+          const col = getDb().collection('users');
+          let d = c.peerUid ? await col.doc(c.peerUid).get() : null;
+          if(!d || !d.exists || !good((d.data() || {}).photo)){ const q = await col.where('name', '==', c.name).limit(1).get(); d = q.docs[0]; }
+          p = d && d.data() && d.data().photo; if(good(p)) found[key] = p;
+        }catch(e){}
+      }
+      if(good(p) && img.getAttribute('src') !== p) img.src = p;
+    }
+  }
+  new MutationObserver(fill).observe(list, { childList: true });
+  new MutationObserver(fill).observe(document.getElementById('chat-list'), { childList: true });
+  new MutationObserver(fill).observe(document.getElementById('screen-calls'), { attributes: true, attributeFilter: ['class'] });
+  setTimeout(fill, 2500); fill();
 })();
 </script>
 </body>
