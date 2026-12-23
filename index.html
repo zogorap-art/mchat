@@ -4661,7 +4661,7 @@ function rebuildFromStore(){
     if(last){
       c.ts = last.createdAt;
       c.time = fmtListTime(last.createdAt);
-      c.last = (last.from === uid ? 'Siz: ' : '') + (last.type === 'voice' ? '🎤 Ovozli xabar' : last.type === 'image' ? '📷 Rasm' : last.type === 'video' ? '🎥 Video' : String(last.text || '').replace(/^\[st:\d+\]$/, '🖼 Stiker').replace(/^📍 https.*$/, '📍 Joylashuv').slice(0, 120));
+      c.last = (last.from === uid ? 'Siz: ' : '') + (last.type === 'voice' ? '🎤 Ovozli xabar' : last.type === 'image' ? '📷 Rasm' : last.type === 'video' ? '🎥 Video' : String(last.text || '').replace(/^\[(st|om|gf):[^\]]+\]$/, '🖼 Stiker').replace(/^📍 https.*$/, '📍 Joylashuv').slice(0, 120));
     }else{
       c.last = "Xabarlar yo'q"; c.time = '';
     }
@@ -6637,26 +6637,111 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   const face = pill.querySelector('svg');
   face.innerHTML = '<path d="M21 12a9 9 0 1 1-9-9c0 5 4 9 9 9z"/><path d="M21 12L12 3M8 14.5s1.300 1.500 3.500 1.500 3.500-1.500 3.500-1.500M8.500 9.500h.01"/>';
   face.style.cursor = 'pointer';
+})();
+</script>
+<style>
+#detail-status{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:12px; }
+.em-img{ width:140px; height:140px; display:block; object-fit:contain; }
+.mp-grid{ display:grid; gap:8px; align-content:start; }
+.mp-grid img{ width:100%; aspect-ratio:1; object-fit:contain; border-radius:16px; }
+.mp-grid button{ border:0; background:none; font-size:29px; padding:3px 0; }
+</style>
+<script>
+(function(){
+  /* [qidiruv so'zlari, smayllar] */
+  const G = [
+    ['smayl kulgi yuz смех улыбка лицо smile face','😀 😃 😄 😁 😆 😅 🤣 😂 🙂 🙃 😉 😊 😇 🥰 😍 🤩 😘 😗 😚 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🤧 🥵 🥶 🥴 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬'],
+    ['sevgi yurak muhabbat любовь сердце love heart','❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 💕 💞 💓 💗 💖 💘 💝 💟 💋 💌 💐 🌹 😍 🥰 😘'],
+    ['gul guli gullar цветы цветок flower','💐 🌸 💮 🏵️ 🌹 🥀 🌺 🌻 🌼 🌷 🌱 🪴 🍀 🌿'],
+    ['qo\'l salom руки привет hand','👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 💪'],
+    ['hayvon mushuk it животные кот собака animal','🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🐺 🐗 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🐙 🐬 🐳 🐟 🐊 🐘 🐫 🐑 🐐'],
+    ['ovqat taom meva еда фрукты food','🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🍍 🥝 🍅 🥑 🥕 🌽 🌶️ 🥒 🍞 🧀 🍗 🍖 🌭 🍔 🍟 🍕 🥗 🍝 🍜 🍲 🍣 🍚 🍦 🍩 🍪 🎂 🍰 🍫 🍬 🍭 ☕ 🍵 🥤'],
+    ['bayram tug\'ilgan kun sovg\'a праздник подарок party','🎉 🎊 🎈 🎁 🎀 🎂 🥳 🎄 🎆 🎇 ✨ 🏆 🥇 ⚽ 🏀 🎮 🎵 🎶 🎤 🎧'],
+    ['tabiat ob-havo quyosh oy природа погода','☀️ 🌤️ ⛅ 🌧️ ⛈️ ❄️ ⛄ 🌈 🌙 ⭐ 🌟 💫 ⚡ 🔥 💧 🌊 🌳 🌴 🌵 🍁']
+  ];
+  const ONE = { '🌹':'roza atirgul роза rose', '🌷':'lola тюльпан tulip', '🌻':'kungaboqar подсолнух', '❤️':'yurak сердце', '🔥':'olov огонь fire', '👍':'zo\'r ha класс ok', '🙏':'rahmat iltimos спасибо', '👋':'salom привет hello', '😂':'kulgi смех', '😭':'yig\'i плач cry', '😡':'jahl злой angry', '🎂':'tort торт cake', '🦊':'tulki лиса fox', '🐱':'mushuk кот cat', '🐶':'kuchuk собака dog', '☕':'choy qahva кофе чай', '🚗':'mashina машина' };
+  const msgs = document.getElementById('messages'), pill = document.getElementById('input-pill'), input = document.getElementById('msg-input');
+  const isRu = () => { try{ return curLang() === 'ru'; }catch(e){ return false; } };
+  const cps = c => [...c].map(x => x.codePointAt(0).toString(16));
+  const hex = c => { let a = cps(c); if(a.length === 2 && a[1] === 'fe0f') a = [a[0]]; return a.join('-').toUpperCase(); };
+  const nkey = h => h.toLowerCase().split('-').filter(x => x !== 'fe0f').join('_');
+  const omUrl = h => 'https://cdn.jsdelivr.net/npm/openmoji@15.0.0/color/618x618/' + h + '.png';
+  const gfUrl = h => 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + h + '/512.gif';
+  const items = new Map();
+  G.forEach(([w, list]) => list.split(' ').forEach(c => { const it = items.get(c) || { c: c, w: ' ' + (ONE[c] || '') }; it.w += ' ' + w; items.set(c, it); }));
+  const EM = [...items.values()];
+  let gifs = null;
+  async function loadGifs(){
+    if(gifs) return gifs;
+    const r = await fetch('https://googlefonts.github.io/noto-emoji-animation/data/api.json'); if(!r.ok) throw new Error('gif');
+    const j = await r.json(), words = new Map(EM.map(it => [nkey(hex(it.c)), it.w]));
+    gifs = j.icons.filter(x => /^[0-9a-f_]+$/.test(x.codepoint)).map(x => ({ h: x.codepoint, w: (words.get(x.codepoint.split('_').filter(p => p !== 'fe0f').join('_')) || '') + ' ' + (x.tags || []).join(' ') }));
+    return gifs;
+  }
+  /* yuborilgan stiker va gif xabarlarini rasm qilib chizish */
+  function decorate(){
+    msgs.querySelectorAll('.bubble-text:not([data-e])').forEach(el => {
+      el.dataset.e = '1';
+      const m = /^\[(om|gf):([0-9A-Fa-f_-]{2,60})\]$/.exec(el.textContent.trim()); if(!m) return;
+      const im = new Image(); im.className = 'em-img'; im.src = m[1] === 'om' ? omUrl(m[2]) : gfUrl(m[2]);
+      el.textContent = ''; el.appendChild(im);
+    });
+  }
+  new MutationObserver(decorate).observe(msgs, { childList: true, subtree: true }); decorate();
+  const push = notifyPeer;
+  notifyPeer = function(to, kind, text){ return push(to, kind, String(text || '').replace(/^\[(om|gf):[^\]]+\]$/, (a, k) => k === 'gf' ? 'GIF' : '🖼 Stiker')); };
+  /* yuborish xatosi ekranda qolsin */
+  const toast = showToast;
+  showToast = function(t){
+    toast(t);
+    if(!/Yuborib bo.lmadi|Cloud\.ru ishlamadi/.test(String(t))) return;
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:16px;right:16px;top:40%;z-index:2147483600;background:#fff;color:#111;border-radius:18px;padding:18px;box-shadow:0 10px 40px rgba(0,0,0,.4);font-size:15px;word-break:break-word;';
+    d.textContent = t + ' (OK uchun bosing)'; d.onclick = () => d.remove(); document.body.appendChild(d);
+  };
+  const face = pill.querySelector('svg');
   face.addEventListener('click', () => {
     if(activeChatId === null) return;
     input.blur();
-    const bg = document.createElement('div');
+    const ru = isRu(), bg = document.createElement('div');
     bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;';
-    bg.innerHTML = '<div style="width:100%;height:46%;display:flex;flex-direction:column;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.25);padding:12px 12px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box"><div style="display:flex;gap:8px;margin-bottom:10px"><button data-t="s" style="flex:1;border:0;border-radius:14px;padding:10px;font-weight:700"></button><button data-t="e" style="flex:1;border:0;border-radius:14px;padding:10px;font-weight:700"></button></div><div data-g style="flex:1;overflow-y:auto;display:grid;gap:8px;align-content:start"></div></div>';
+    bg.innerHTML = '<div style="width:100%;height:58%;display:flex;flex-direction:column;gap:10px;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.7);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:12px 12px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box;color:#111"><input data-q type="search" style="border:1px solid rgba(255,255,255,.8);outline:none;border-radius:16px;padding:11px 16px;font-size:15px;background:rgba(255,255,255,.7);color:#111"><div data-tabs style="display:flex;gap:8px"></div><div data-g style="flex:1;overflow-y:auto"></div></div>';
     document.body.appendChild(bg);
-    const grid = bg.querySelector('[data-g]'), tabs = bg.querySelectorAll('[data-t]');
-    tabs[0].textContent = isRu() ? 'Стикеры' : 'Stikerlar'; tabs[1].textContent = isRu() ? 'Смайлы' : 'Smayllar';
-    function show(k){
-      tabs.forEach(t => { const on = t.dataset.t === k; t.style.background = on ? '#0B7A3D' : '#eef0f1'; t.style.color = on ? '#fff' : '#111'; });
-      grid.innerHTML = '';
-      grid.style.gridTemplateColumns = 'repeat(' + (k === 's' ? 3 : 7) + ',1fr)';
-      if(k === 's') PF_WALLS.forEach((u, i) => { const im = new Image(); im.src = u; im.style.cssText = 'width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;'; im.onclick = () => { const chat = chats.find(c => c.id === activeChatId); bg.remove(); stick = true; if(chat) sendToFirestore(chat, { type: 'text', text: '[st:' + i + ']' }); }; grid.appendChild(im); });
-      else '😀 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😉 😅 🙂 🤔 😐 😴 😢 😭 😡 🤯 😱 🥺 👍 👎 👏 🙏 🤝 💪 👌 ✌️ 🤲 👀 ❤️ 💚 💙 💜 🔥 ✨ 🎉 🎁 🌹 ☕'.split(' ').forEach(c => { const b = document.createElement('button'); b.textContent = c; b.style.cssText = 'border:0;background:none;font-size:28px;padding:4px 0;'; b.onclick = () => { input.value += c; input.dispatchEvent(new Event('input', { bubbles: true })); }; grid.appendChild(b); });
+    const q = bg.querySelector('[data-q]'), body = bg.querySelector('[data-g]');
+    q.placeholder = ru ? 'Поиск: роза, сердце, кот…' : 'Qidiruv: roza, yurak, mushuk…';
+    let tab = 's';
+    const tabs = [['s', ru ? 'Стикеры' : 'Stikerlar'], ['e', ru ? 'Смайлы' : 'Smayllar'], ['g', 'GIF']].map(([k, n]) => {
+      const b = document.createElement('button'); b.textContent = n; b.style.cssText = 'flex:1;border:0;border-radius:14px;padding:10px;font-weight:700;';
+      b.onclick = () => { tab = k; q.value = ''; draw(); }; bg.querySelector('[data-tabs]').appendChild(b); return [k, b];
+    });
+    const send = text => { const chat = chats.find(c => c.id === activeChatId); bg.remove(); if(chat) sendToFirestore(chat, { type: 'text', text: text }); msgs.scrollTop = msgs.scrollHeight; };
+    function grid(cols){ const g = document.createElement('div'); g.className = 'mp-grid'; g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'; body.appendChild(g); return g; }
+    function img(g, src, onclick){ const im = new Image(); im.loading = 'lazy'; im.onerror = () => im.remove(); im.onclick = onclick; im.src = src; g.appendChild(im); }
+    function emoji(list){ const g = grid(7); list.forEach(it => { const b = document.createElement('button'); b.textContent = it.c; b.onclick = () => { input.value += it.c; input.dispatchEvent(new Event('input', { bubbles: true })); }; g.appendChild(b); }); }
+    function stickers(list, own){ const g = grid(4); if(own) PF_WALLS.forEach((u, i) => img(g, u, () => send('[st:' + i + ']'))); list.forEach(it => img(g, omUrl(hex(it.c)), () => send('[om:' + hex(it.c) + ']'))); }
+    function gif(list){ const g = grid(3); list.slice(0, 200).forEach(x => img(g, gfUrl(x.h), () => send('[gf:' + x.h + ']'))); }
+    let turn = 0;
+    async function draw(){
+      const me = ++turn, s = q.value.trim().toLowerCase();
+      tabs.forEach(([k, b]) => { const on = !s && k === tab; b.style.background = on ? '#0B7A3D' : 'rgba(255,255,255,.65)'; b.style.color = on ? '#fff' : '#111'; });
+      body.innerHTML = '';
+      /* qidiruv so'z boshidan solishtiriladi: "gul" hamma gullarni topadi */
+      const hit = w => (' ' + w.toLowerCase().replace(/[:_-]/g, ' ')).includes(' ' + s);
+      const found = s ? EM.filter(it => hit(it.w)) : EM;
+      if(s){ if(found.length){ emoji(found); stickers(found, false); } }
+      else if(tab === 'e') emoji(EM);
+      else if(tab === 's') stickers(EM.slice(0, 200), true);
+      if(s || tab === 'g'){
+        try{ const all = await loadGifs(); if(me !== turn) return; gif(s ? all.filter(x => hit(x.w)) : all); }
+        catch(e){ if(me === turn){ const p = document.createElement('p'); p.textContent = ru ? 'GIF не загрузился. Проверьте интернет.' : 'GIF yuklanmadi. Internetni tekshiring.'; body.appendChild(p); } }
+      }
+      if(s && !body.children.length) body.textContent = ru ? 'Ничего не найдено' : 'Hech narsa topilmadi';
     }
-    tabs.forEach(t => t.onclick = () => show(t.dataset.t));
+    q.addEventListener('input', draw);
     bg.onclick = e => { if(e.target === bg) bg.remove(); };
-    show('s');
+    draw();
   });
+  window.__emCount = EM.length;
 })();
 </script>
 </body>
