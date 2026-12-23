@@ -6354,7 +6354,7 @@ function pfEdit(src){
   function check(){
     const d = input.value.replace(/\D/g, '');
     const need = d.startsWith('998') ? 12 : (d[0] === '7' || d[0] === '8') ? 11 : 10;
-    const bad = input.value.trim() !== '' && d.length < need;
+    const bad = d.length < need;
     warn.style.display = bad ? 'block' : 'none';
     save.style.opacity = bad ? '.4' : '';
     save.style.pointerEvents = bad ? 'none' : '';
@@ -6387,13 +6387,24 @@ function pfEdit(src){
 <script>
 (function(){
   /* onlayn / oflayn nuqtasi */
-  const seen = {};
+  const seen = {}, last = {};
+  function statusText(uid){
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    if(seen[uid]) return 'online';
+    if(!last[uid]) return '';
+    const d = new Date(last[uid]), n = new Date(), p = x => String(x).padStart(2, '0'), t = p(d.getHours()) + ':' + p(d.getMinutes());
+    const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    const day = days === 0 ? (ru ? 'сегодня' : 'bugun') : days === 1 ? (ru ? 'вчера' : 'kecha') : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+    return ru ? 'был(а) в сети ' + day + ' в ' + t : 'oxirgi marta ' + day + ' ' + t + ' da';
+  }
   const head = document.getElementById('detail-avatar');
   const wrap = document.createElement('span'); wrap.className = 'pr-wrap'; head.before(wrap); wrap.appendChild(head);
   const hd = document.createElement('i'); hd.className = 'pr-dot'; wrap.appendChild(hd);
   function paint(){
     const chat = chats.find(c => c.id === activeChatId);
     hd.dataset.uid = (chat && chat.peerUid) || '';
+    const st = document.getElementById('detail-status'), txt = chat && chat.peerUid ? statusText(chat.peerUid) : '';
+    if(txt && st.textContent !== txt) st.textContent = txt;
     document.querySelectorAll('.pr-dot').forEach(el => {
       const v = seen[el.dataset.uid]; if(v === undefined){ el.style.display = 'none'; return; }
       el.style.display = 'block'; el.style.background = v ? '#22c55e' : '#ef4444';
@@ -6403,7 +6414,7 @@ function pfEdit(src){
     const db = getDb(); if(!db || document.hidden) return;
     const ids = [...new Set(chats.map(c => c.peerUid).filter(Boolean))];
     await Promise.all(ids.map(async u => {
-      try{ const d = await db.collection('presence').doc(u).get(), x = d.exists ? d.data() : null; seen[u] = !!(x && x.vis === '1' && Date.now() - Number(x.t) < 90000); }catch(e){}
+      try{ const d = await db.collection('presence').doc(u).get(), x = d.exists ? d.data() : null; seen[u] = !!(x && x.vis === '1' && Date.now() - Number(x.t) < 90000); last[u] = x ? Number(x.t) : 0; }catch(e){}
     }));
     paint();
   }
