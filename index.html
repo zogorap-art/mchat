@@ -4287,10 +4287,10 @@ async function s3Send(chat, blob, kind, ext, extra){
   const uid = myUid(), now = Date.now(), mid = randomMid();
   const msg = Object.assign({ participants: [uid, chat.peerUid].sort(), from: uid, to: chat.peerUid,
     createdAt: now, expireAt: new Date(now + MSG_TTL), read: false }, extra);
-  if(msg.type === 'text') msg.fkey = key;
+  if(msg.type === 'text') msg.text += '\n[f:' + key + ']';
   else { msg.mid = mid; msg.s3 = key; s3Keys.set(mid, key); mediaCache.set(mid, URL.createObjectURL(blob)); }
   await getDb().collection('messages').doc().set(msg);
-  notifyPeer(chat.peerUid, 'msg', msg.type === 'image' ? '📷 Rasm' : msg.type === 'video' ? '🎥 Video' : msg.text);
+  notifyPeer(chat.peerUid, 'msg', msg.type === 'image' ? '📷 Rasm' : msg.type === 'video' ? '🎥 Video' : msg.text.replace(/\n\[f:[^\]]+\]$/, ''));
 }
 
 // Story/reels: stmedia hujjatida video o'rniga "S3:kalit" saqlanadi
@@ -4661,7 +4661,7 @@ function rebuildFromStore(){
     if(last){
       c.ts = last.createdAt;
       c.time = fmtListTime(last.createdAt);
-      c.last = (last.from === uid ? 'Siz: ' : '') + (last.type === 'voice' ? '🎤 Ovozli xabar' : last.type === 'image' ? '📷 Rasm' : last.type === 'video' ? '🎥 Video' : String(last.text || '').replace(/^\[(st|om|gf):[^\]]+\]$/, '🖼 Stiker').replace(/^📍 https.*$/, '📍 Joylashuv').slice(0, 120));
+      c.last = (last.from === uid ? 'Siz: ' : '') + (last.type === 'voice' ? '🎤 Ovozli xabar' : last.type === 'image' ? '📷 Rasm' : last.type === 'video' ? '🎥 Video' : String(last.text || '').replace(/^\[(st|om|gf):[^\]]+\]$/, '🖼 Stiker').replace(/^📍 https.*$/, '📍 Joylashuv').replace(/\n\[f:[^\]]+\]$/, '').slice(0, 120));
     }else{
       c.last = "Xabarlar yo'q"; c.time = '';
     }
@@ -6579,13 +6579,14 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
     const bg = document.createElement('div');
     bg.style.cssText = 'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;';
     const item = (k, color, path, label) => '<button data-k="' + k + '" style="border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14px;color:#111"><span style="width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + color + '"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:28px;height:28px">' + path + '</svg></span>' + label + '</button>';
-    bg.innerHTML = '<div style="width:100%;background:#fff;border-radius:24px 24px 0 0;padding:22px 16px calc(26px + env(safe-area-inset-bottom));display:flex;justify-content:space-around">'
+    bg.innerHTML = '<div style="width:100%;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);border:1px solid rgba(255,255,255,.7);box-shadow:0 -8px 30px rgba(0,0,0,.25);border-radius:26px 26px 0 0;padding:22px 16px calc(26px + env(safe-area-inset-bottom));display:flex;justify-content:space-around">'
       + item('pdf', '#7c3aed', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 14h8M8 17h5"/>', ru ? 'PDF файл' : 'PDF fayl')
+      + item('mus', '#ea580c', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', ru ? 'Музыка' : 'Musiqa')
       + item('geo', '#16a34a', '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>', ru ? 'Геолокация' : 'Joylashuv') + '</div>';
     document.body.appendChild(bg);
     bg.onclick = e => {
       const b = e.target.closest('[data-k]'); bg.remove(); if(!b) return;
-      if(b.dataset.k === 'pdf'){ input.accept = 'application/pdf'; input.click(); } else sendPlace();
+      if(b.dataset.k === 'pdf'){ input.accept = 'application/pdf'; input.click(); } else if(b.dataset.k === 'mus'){ input.accept = 'audio/*'; input.click(); } else sendPlace();
     };
   });
 })();
@@ -6665,7 +6666,7 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   const cps = c => [...c].map(x => x.codePointAt(0).toString(16));
   const hex = c => { let a = cps(c); if(a.length === 2 && a[1] === 'fe0f') a = [a[0]]; return a.join('-').toUpperCase(); };
   const nkey = h => h.toLowerCase().split('-').filter(x => x !== 'fe0f').join('_');
-  const omUrl = h => 'https://cdn.jsdelivr.net/npm/openmoji@15.0.0/color/618x618/' + h + '.png';
+  const omUrl = h => 'https://cdn.jsdelivr.net/npm/openmoji@15.0.0/color/svg/' + h + '.svg';
   const gfUrl = h => 'https://fonts.gstatic.com/s/e/notoemoji/latest/' + h + '/512.gif';
   const items = new Map();
   G.forEach(([w, list]) => list.split(' ').forEach(c => { const it = items.get(c) || { c: c, w: ' ' + (ONE[c] || '') }; it.w += ' ' + w; items.set(c, it); }));
@@ -6718,8 +6719,8 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
     function grid(cols){ const g = document.createElement('div'); g.className = 'mp-grid'; g.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)'; body.appendChild(g); return g; }
     function img(g, src, onclick){ const im = new Image(); im.loading = 'lazy'; im.onerror = () => im.remove(); im.onclick = onclick; im.src = src; g.appendChild(im); }
     function emoji(list){ const g = grid(7); list.forEach(it => { const b = document.createElement('button'); b.textContent = it.c; b.onclick = () => { input.value += it.c; input.dispatchEvent(new Event('input', { bubbles: true })); }; g.appendChild(b); }); }
-    function stickers(list, own){ const g = grid(4); if(own) PF_WALLS.forEach((u, i) => img(g, u, () => send('[st:' + i + ']'))); list.forEach(it => img(g, omUrl(hex(it.c)), () => send('[om:' + hex(it.c) + ']'))); }
-    function gif(list){ const g = grid(3); list.slice(0, 200).forEach(x => img(g, gfUrl(x.h), () => send('[gf:' + x.h + ']'))); }
+    function stickers(list, own){ const g = grid(6); if(own) PF_WALLS.forEach((u, i) => { img(g, u, () => send('[st:' + i + ']')); g.lastChild.style.objectFit = 'cover'; }); list.forEach(it => img(g, omUrl(hex(it.c)), () => send('[om:' + hex(it.c) + ']'))); }
+    function gif(list){ const g = grid(5); list.slice(0, 200).forEach(x => img(g, gfUrl(x.h), () => send('[gf:' + x.h + ']'))); }
     let turn = 0;
     async function draw(){
       const me = ++turn, s = q.value.trim().toLowerCase();
@@ -6742,6 +6743,40 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
     draw();
   });
   window.__emCount = EM.length;
+})();
+</script>
+<style>
+.bubble.bare{ background:transparent !important; box-shadow:none !important; border:0 !important; padding:0 !important; }
+.bubble.bare::before, .bubble.bare::after{ display:none !important; }
+.bubble.bare .bubble-meta{ background:none !important; color:#fff !important; text-shadow:0 1px 3px rgba(0,0,0,.85); }
+.bubble.bare .bubble-meta svg.tick:not(.seen){ color:#fff; filter:drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+.file-card{ display:flex; align-items:center; gap:10px; min-width:200px; cursor:pointer; }
+.file-card i{ flex:none; width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-style:normal; font-size:21px; background:rgba(11,122,61,.14); }
+.file-card span{ word-break:break-all; font-size:14px; }
+</style>
+<script>
+(function(){
+  const msgs = document.getElementById('messages');
+  function run(){
+    /* stiker, gif: ramkasiz */
+    msgs.querySelectorAll('.bubble-text img.st-img, .bubble-text img.em-img').forEach(im => { const b = im.closest('.bubble'); if(b) b.classList.add('bare'); });
+    /* PDF va musiqa kartasi */
+    msgs.querySelectorAll('.bubble-text:not([data-f])').forEach(el => {
+      el.dataset.f = '1';
+      const m = /^(📄|🎵) ([\s\S]*?)\n\[f:([^\]]+)\]$/.exec(el.textContent); if(!m || !S3_KEY_OK.test(m[3])) return;
+      el.innerHTML = '<span class="file-card"><i>' + m[1] + '</i><span>' + escHtml(m[2]) + '</span></span>';
+      el.firstChild.addEventListener('click', async () => {
+        try{
+          const url = await s3Url(m[3]);
+          if(m[1] === '🎵'){ const a = document.createElement('audio'); a.controls = true; a.autoplay = true; a.src = url; a.style.cssText = 'display:block;width:230px;margin-top:6px'; if(!el.querySelector('audio')) el.appendChild(a); }
+          else window.location.href = url;
+        }catch(e){ showToast('Faylni ochib bo\u2018lmadi'); }
+      });
+    });
+  }
+  new MutationObserver(run).observe(msgs, { childList: true, subtree: true }); run();
+  const push = notifyPeer;
+  notifyPeer = function(to, kind, text){ return push(to, kind, String(text || '').replace(/\n\[f:[^\]]+\]$/, '')); };
 })();
 </script>
 </body>
