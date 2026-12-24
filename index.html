@@ -6862,7 +6862,7 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   top.querySelector('.mu-prev').addEventListener('click', () => step(-1));
   top.querySelector('.mu-next').addEventListener('click', () => step(1));
   player.addEventListener('ended', () => { remember(); const i = list.findIndex(x => x.key === cur); if(i >= 0 && list.length > 1) step(1); });
-  screen.appendChild(top);
+  document.body.appendChild(top);
   top.querySelector('.mu-btn').addEventListener('click', () => { player.paused ? player.play().catch(() => {}) : player.pause(); });
   top.querySelector('.mu-x').addEventListener('click', () => { player.pause(); cur = null; sync(); });
   function sync(){
@@ -6875,7 +6875,7 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
       if(sm.textContent !== tx) sm.textContent = tx;
     });
     if(!cur){ top.style.display = 'none'; return; }
-    top.style.display = 'flex'; top.style.top = (msgs.offsetTop + 6) + 'px';
+    top.style.display = 'flex'; top.style.top = ((msgs.offsetTop || 92) + 6) + 'px';
     top.querySelector('span').textContent = short(title);
     const b = top.querySelector('.mu-btn'); if(b.dataset.i !== (on ? '1' : '0')){ b.dataset.i = on ? '1' : '0'; b.innerHTML = on ? PAUSE : PLAY; }
   }
@@ -6905,7 +6905,95 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
 #messages .voice-wave span{ background:#0B7A3D !important; }
 </style>
 <script>
-document.getElementById('detail-avatar').addEventListener('error', e => { if(e.target.getAttribute('src') !== LOGO) e.target.src = LOGO; });
+
+</script>
+<style>
+.mu-top{ position:fixed !important; z-index:60 !important; }
+#messages .bubble:not(.bare){ border-radius:20px !important; overflow:hidden; }
+.pv-ic{ width:17px; height:17px; vertical-align:-3px; margin-right:4px; }
+</style>
+<script>
+(function(){
+  /* 1) internet yomon bo'lsa sarlavha o'rniga "Соединение..." */
+  const name = document.querySelector('#screen-chats .brand-name');
+  let bad = false, fails = 0;
+  function paint(){
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    name.textContent = bad ? (ru ? 'Соединение...' : 'Ulanmoqda...') : 'M-CHAT';
+  }
+  async function ping(){
+    if(document.hidden) return;
+    let ok = navigator.onLine;
+    if(ok){
+      const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+      try{ await fetch(location.pathname + '?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: c.signal }); }catch(e){ ok = false; }
+      clearTimeout(t);
+    }
+    fails = ok ? 0 : fails + 1;
+    bad = !navigator.onLine || fails >= 2; paint();
+    if(fails === 1) setTimeout(ping, 2000);
+  }
+  window.addEventListener('offline', () => { bad = true; paint(); });
+  window.addEventListener('online', ping);
+  document.addEventListener('visibilitychange', ping);
+  setInterval(ping, 12000); ping();
+
+  /* 2) profil rasmi bir marta ochilsa, telefonda saqlanib qoladi */
+  const KEY = 'mchat_avcache';
+  let cache = {}; try{ cache = JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){}
+  const busy = {}, tries = {};
+  const store = () => { const k = Object.keys(cache); while(k.length > 60) delete cache[k.shift()]; try{ localStorage.setItem(KEY, JSON.stringify(cache)); }catch(e){} };
+  function keep(url){
+    if(cache[url] || busy[url]) return; busy[url] = 1;
+    const im = new Image(); im.crossOrigin = 'anonymous'; im.referrerPolicy = 'no-referrer';
+    im.onload = () => {
+      try{ const c = document.createElement('canvas'), m = Math.min(im.width, im.height); c.width = c.height = 192; c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 192, 192); cache[url] = c.toDataURL('image/jpeg', 0.85); store(); apply(); }catch(e){}
+      delete busy[url];
+    };
+    im.onerror = () => { delete busy[url]; tries[url] = (tries[url] || 0) + 1; if(tries[url] < 6) setTimeout(() => keep(url), tries[url] * 4000); };
+    im.src = url;
+  }
+  const isFace = im => im.matches('img.avatar, #detail-avatar, .rl-cmav, #profile-edit-avatar, #av-viewer-ph img');
+  function apply(){
+    document.querySelectorAll('img').forEach(im => {
+      if(!isFace(im)) return;
+      const src = im.getAttribute('src') || '';
+      if(!src.startsWith('https://')) return;
+      if(cache[src]){ im.dataset.url = src; im.src = cache[src]; } else keep(src);
+    });
+  }
+  document.addEventListener('error', e => {
+    const im = e.target; if(!im.matches || !im.matches('img') || !isFace(im)) return;
+    const src = im.getAttribute('src') || '';
+    if(src === LOGO) return;
+    if(src.startsWith('https://')){ im.dataset.url = src; keep(src); }
+    im.src = cache[src] || LOGO;
+  }, true);
+  new MutationObserver(apply).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  apply();
+
+  /* 3) ro'yxatdagi emoji o'rniga zamonaviy belgilar */
+  const svg = (c, p) => '<svg class="pv-ic" viewBox="0 0 24 24" fill="none" stroke="' + c + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const pic = svg('#16a34a', '<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>');
+  const ICON = {
+    '🖼': svg('#8b5cf6', '<path d="M21 12a9 9 0 1 1-9-9c0 5 4 9 9 9z"/><path d="M21 12L12 3M8 14.5s1.3 1.5 3.5 1.5 3.5-1.5 3.5-1.5M8.5 9.5h.01"/>'),
+    '📷': pic,
+    '🎥': svg('#ef4444', '<rect x="2" y="6" width="14" height="12" rx="4"/><path d="M16 10.5l6-3.5v10l-6-3.5"/>'),
+    '🎤': svg('#0B7A3D', '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+    '📍': svg('#16a34a', '<path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'),
+    '📄': svg('#ef4444', '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6"/>'),
+    '🎵': svg('#ea580c', '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>')
+  };
+  const list = document.getElementById('chat-list');
+  function icons(){
+    list.querySelectorAll('.chat-msg:not([data-ic])').forEach(el => {
+      el.dataset.ic = '1';
+      const m = /(🖼|📷|🎥|🎤|📍|📄|🎵)\uFE0F?\s*/u.exec(el.textContent); if(!m) return;
+      el.innerHTML = escHtml(el.textContent.slice(0, m.index)) + ICON[m[1]] + escHtml(el.textContent.slice(m.index + m[0].length));
+    });
+  }
+  new MutationObserver(icons).observe(list, { childList: true, subtree: true }); icons();
+})();
 </script>
 </body>
 </html>
