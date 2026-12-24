@@ -1691,6 +1691,32 @@ function voiceWaveBars(seed){
   return bars;
 }
 
+/* kunlar orasidagi chiziq, sana va 24 soatlik ogohlantirish; vaqt oldida Bugun / Kecha */
+function dayInfo(ts){
+  let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+  const d = new Date(ts), n = new Date(), p = x => String(x).padStart(2, '0');
+  const days = Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+  const date = p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
+  const word = days === 0 ? (ru ? 'Сегодня' : 'Bugun') : days === 1 ? (ru ? 'Вчера' : 'Kecha') : '';
+  return { ru: ru, date: date, word: word, key: date };
+}
+function daySep(i){
+  const el = document.createElement('div'); el.className = 'day-sep';
+  el.innerHTML = '<div class="day-line"><span>' + (i.word ? i.word + ', ' : '') + i.date + '</span></div><div class="sys-note">\u23f1 ' + (i.ru ? 'Сообщения и голосовые сообщения автоматически удаляются через 24 часа (фото и видео тоже).' : 'Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o\u2018chadi (rasm va videolar ham).') + '</div>';
+  return el;
+}
+function decorateDays(wrap, chat){
+  const rows = wrap.querySelectorAll(':scope > .bubble-row');
+  let prev = '';
+  rows.forEach((row, k) => {
+    const m = chat.messages[k]; if(!m) return;
+    const i = dayInfo(m.createdAt || Date.now());
+    if(i.key !== prev){ prev = i.key; row.before(daySep(i)); }
+    const meta = row.querySelector('.bubble-meta');
+    if(meta) meta.prepend((i.word || i.date) + ' ');
+  });
+  if(!rows.length) wrap.prepend(daySep(dayInfo(Date.now())));
+}
 function msgTick(m){
   if(m.from !== 'out') return '';
   return ' <svg class="tick' + (m.read ? ' seen' : '') + '" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (m.read ? '<path d="M1.5 8.5l4.5 4.5L15 3.5"/><path d="M11 12.5l1 .5 10-9.5"/>' : '<path d="M5 8.5l4.5 4.5L19 3.5"/>') + '</svg>';
@@ -1701,7 +1727,7 @@ function chatHead(){
 }
 function renderMessages(chat){
   const wrap = document.getElementById('messages');
-  wrap.innerHTML = chatHead() + chat.messages.map((m,i) => {
+  wrap.innerHTML = chat.messages.map((m,i) => {
     if(m.type === 'voice'){
       return `
     <div class="bubble-row ${m.from==='out'?'out':''}">
@@ -1737,6 +1763,7 @@ function renderMessages(chat){
   `;
   }).join('');
   lastRenderSig = chatSig(chat);
+  decorateDays(wrap, chat);
   wrap.scrollTop = wrap.scrollHeight;
   hydrateMedia(chat);
 }
@@ -4653,7 +4680,7 @@ function rebuildFromStore(){
       s3: (typeof m.s3 === 'string' && S3_KEY_OK.test(m.s3) && typeof m.mid === 'string' && (s3Keys.set(m.mid, m.s3), true)) ? m.s3 : '',
       audio: (m.type === 'voice' && typeof m.audio === 'string' && AUDIO_OK.test(m.audio)) ? m.audio : '',
       duration: (typeof m.duration === 'string' && /^\d{1,3}:\d{2}$/.test(m.duration)) ? m.duration : '0:00',
-      time: fmtClock(m.createdAt),
+      time: fmtClock(m.createdAt), createdAt: m.createdAt,
       read: !!m.read
     }));
     c.unread = arr.filter(m => m.from !== uid && !m.read).length;
@@ -6834,7 +6861,7 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   }
   top.querySelector('.mu-prev').addEventListener('click', () => step(-1));
   top.querySelector('.mu-next').addEventListener('click', () => step(1));
-  player.addEventListener('ended', () => { remember(); const i = list.findIndex(x => x.key === cur); if(i >= 0 && i < list.length - 1) step(1); });
+  player.addEventListener('ended', () => { remember(); const i = list.findIndex(x => x.key === cur); if(i >= 0 && list.length > 1) step(1); });
   screen.appendChild(top);
   top.querySelector('.mu-btn').addEventListener('click', () => { player.paused ? player.play().catch(() => {}) : player.pause(); });
   top.querySelector('.mu-x').addEventListener('click', () => { player.pause(); cur = null; sync(); });
@@ -6870,5 +6897,15 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
 #messages .bubble.out .voice-bubble .voice-play-btn{ order:3; }
 .mu-top{ gap:7px !important; padding-left:16px !important; }
 </style>
+<style>
+.day-sep{ display:flex; flex-direction:column; align-items:center; gap:6px; margin:10px 0 6px; }
+.day-line{ align-self:stretch; display:flex; align-items:center; gap:10px; margin:0 12px; }
+.day-line::before, .day-line::after{ content:""; flex:1; height:1.5px; background:rgba(255,255,255,.8); box-shadow:0 0 2px rgba(0,0,0,.4); }
+.day-line span{ padding:4px 12px; border-radius:12px; font-size:12px; font-weight:700; color:#33484f; background:#e2f0f8; }
+#messages .voice-wave span{ background:#0B7A3D !important; }
+</style>
+<script>
+document.getElementById('detail-avatar').addEventListener('error', e => { if(e.target.getAttribute('src') !== LOGO) e.target.src = LOGO; });
+</script>
 </body>
 </html>
