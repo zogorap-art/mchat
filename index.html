@@ -6475,9 +6475,9 @@ function pfEdit(src){
 (function(){
   const T = {
     uz:{ messages:'Shifrlash, zaxira nusxa', account:'Xavfsizlik, telefon raqami', notifications:'Ovoz, tebranish', storage:'Tarmoq, xotira', help:'Yordam markazi, aloqa', language:'Rossiya, Amerika, O\u2018zbekiston...', logout:'Google akkauntidan chiqish',
-      title:'Profilni tahrirlash', name:'Ism', phone:'Telefon raqami', save:'Saqlash', sett:'Sozlamalar', warn:'\u26a0\ufe0f Nomer to\u2018liq emas', note:'Telefon raqami orqali sizni M-CHAT\u2019da topishlari mumkin. Google akkaunt ro\u2018yxatdan o\u2018tish uchun ishlatiladi.' },
+      title:'Profilni tahrirlash', name:'Ism', phone:'Telefon raqami', save:'Saqlash', sett:'Sozlamalar', warn:'\u26a0\ufe0f Nomer to\u2018liq emas', note:'Telefon raqami orqali sizni M-CHAT\u2019da topishlari mumkin. Google akkaunt ixtiyoriy.' },
     ru:{ messages:'Шифрование, резервная копия', account:'Безопасность, номер телефона', notifications:'Звук, вибрация', storage:'Сеть, память', help:'Центр помощи, связь', language:'Россия, Америка, Узбекистан...', logout:'Выйти из аккаунта Google',
-      title:'Редактировать профиль', name:'Имя', phone:'Номер телефона', save:'Сохранить', sett:'Настройки', warn:'\u26a0\ufe0f Номер неполный', note:'По номеру телефона вас смогут найти в M-CHAT. Аккаунт Google используется для регистрации.' }
+      title:'Редактировать профиль', name:'Имя', phone:'Номер телефона', save:'Сохранить', sett:'Настройки', warn:'\u26a0\ufe0f Номер неполный', note:'По номеру телефона вас смогут найти в M-CHAT. Аккаунт Google — по желанию.' }
   };
   const L = () => T[curLang()] || (curLang() === 'uz' ? T.uz : T.ru);
   const IC = {
@@ -7118,13 +7118,14 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   const birth = document.createElement('input'); birth.type = 'date'; birth.className = 'field-input'; birth.min = '1920-01-01';
   phone.previousElementSibling.before(lab, birth);
   const tick = document.createElement('div');
-  tick.style.cssText = 'display:none;align-items:center;gap:6px;margin:6px 0 2px;color:#16a34a;font-weight:700;font-size:13px';
-  phone.after(tick);
+  tick.style.cssText = 'display:none;float:right;align-items:center;gap:6px;color:#16a34a;font-weight:700;font-size:13px';
+  const phoneLab = phone.previousElementSibling; phoneLab.before(tick);
   function paint(){
     let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
     lab.textContent = ru ? 'Дата рождения' : 'Tug‘ilgan sana';
     const ok = phone.value.trim() !== '' && phone.value.trim() === (localStorage.getItem('mchat_phone') || '');
     tick.style.display = ok ? 'flex' : 'none';
+    tick.style.marginTop = getComputedStyle(phoneLab).marginTop;
     tick.innerHTML = '<svg viewBox="0 0 24 24" style="width:18px;height:18px"><circle cx="12" cy="12" r="11" fill="#16a34a"/><path d="M7 12.5l3.5 3.5L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' + (ru ? 'Номер подтверждён' : 'Raqam tasdiqlangan');
     /* Google'siz kirganlarda email yo'q; "Chiqish" bosilsa akkaunt qaytmaydi */
     const mail = localStorage.getItem('mchat_email') || '', em = $('profile-edit-email');

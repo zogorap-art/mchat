@@ -1,4 +1,4 @@
-const CACHE_NAME = "mchat-cache-v11";
+const CACHE_NAME = "mchat-cache-v12";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-180.png", "./icon-32.png", "./icon-16.png"];
 
 self.addEventListener("install", (event) => {
@@ -13,26 +13,36 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network first: yangi versiya doim olinadi, internet bo'lmasa keshdan ochiladi.
-// Faqat shu saytning o'z fayllari uchun. Worker, Firestore, Google kabi boshqa saytlarga so'rovlarga tegilmaydi.
+// Avval keshdan (ilova internetsiz ham darrov ochiladi), yangisi orqada yuklab qo'yiladi.
+// Shu saytning fayllari va Firebase kutubxonalari. Firestore, worker kabi so'rovlarga tegilmaydi.
+const LIBS = "https://www.gstatic.com/firebasejs/";
+const LIB_FILES = ["app", "auth", "firestore"].map((n) => LIBS + "10.12.2/firebase-" + n + "-compat.js");
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) =>
+    Promise.all(LIB_FILES.map((u) => fetch(u, { mode: "no-cors" }).then((r) => cache.put(u, r)).catch(() => {})))
+  ));
+});
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
-  if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    // no-cache: brauzerning 10 daqiqalik GitHub Pages keshiga qaramay, har safar serverdan yangisini tekshiradi
-    fetch(req, { cache: "no-cache" })
-      .then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-        }
-        return response;
-      })
-      .catch(() => caches.match(req).then((r) => r || Response.error()))
-  );
+  const lib = req.url.startsWith(LIBS);
+  if (!lib && url.origin !== self.location.origin) return;
+  event.respondWith(caches.open(CACHE_NAME).then(async (cache) => {
+    const key = req.mode === "navigate" ? "./index.html" : req;
+    const hit = await cache.match(key);
+    if (hit && lib) return hit;
+    const net = fetch(req, lib ? undefined : { cache: "no-cache" }).then((response) => {
+      if (response && (response.ok || response.type === "opaque")) cache.put(key, response.clone()).catch(() => {});
+      return response;
+    });
+    if (!hit) return net;
+    event.waitUntil(net.catch(() => {}));
+    return hit;
+  }));
 });
 
 
