@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="uz" translate="no" class="notranslate">
 <head>
+<script>try{ if(localStorage.getItem('mchat_authed') === '1') document.documentElement.classList.add('authed'); }catch(e){}</script>
+<style>html.authed #screen-login, html.authed #screen-verify{ display:none !important; }</style>
 <meta name="google" content="notranslate">
 <meta charset="UTF-8">
 <link rel="preconnect" href="https://m-chat.zogorap.workers.dev">
@@ -1441,8 +1443,9 @@ img,video,a{-webkit-touch-callout:none;} img{-webkit-user-drag:none;}
       <div class="account-modal-title" style="text-align:center;">Telefon raqamingiz</div>
       <div class="account-modal-sub" style="text-align:center;margin-bottom:8px;">Do'stlaringiz sizni shu raqam orqali topishi uchun kiriting</div>
       <input class="field-input" id="pp-phone" type="tel" inputmode="tel" placeholder="+998 90 123 45 67" style="margin:14px 0 16px;">
+      <div id="pp-warn" style="display:none;margin:-8px 0 12px;color:#d97706;font-weight:700;font-size:13px;text-align:center">⚠️ Nomer to'liq emas</div>
       <div class="profile-save-btn" id="pp-save">Saqlash</div>
-      <div class="modal-cancel" id="pp-later" style="border-top:none;">Keyinroq</div>
+      <div class="modal-cancel" id="pp-later" style="display:none;">Keyinroq</div>
     </div>
   </div>
   <div class="toast" id="toast"></div>
@@ -1500,9 +1503,29 @@ if(!Array.isArray(callLog)) callLog = [];
 let activeChatId = null;
 
 function lowPhoto(p){ return (typeof p === 'string' && p.length <= 20000) ? p : ''; }
+function readFaces(){ try{ return JSON.parse(localStorage.getItem('mchat_faces') || '{}'); }catch(e){ return {}; } }
+const faceBusy = {};
+function keepFace(uid, src){
+  if(!uid || typeof src !== 'string' || src.indexOf('data:image/') !== 0 || faceBusy[uid] === src) return;
+  faceBusy[uid] = src;
+  const im = new Image();
+  im.onload = () => {
+    try{
+      const c = document.createElement('canvas'), m = Math.min(im.width, im.height); c.width = c.height = 128;
+      c.getContext('2d').drawImage(im, (im.width - m) / 2, (im.height - m) / 2, m, m, 0, 0, 128, 128);
+      const f = readFaces(); f[uid] = c.toDataURL('image/jpeg', 0.82); localStorage.setItem('mchat_faces', JSON.stringify(f));
+    }catch(e){}
+  };
+  im.src = src;
+}
+function faceOf(c){
+  if(c.avatar && c.avatar !== LOGO) return c.avatar;
+  return readFaces()[c.peerUid] || c.avatar || LOGO;
+}
 function saveChats(){
+  chats.forEach(c => keepFace(c.peerUid, c.avatar));
   try{
-    localStorage.setItem('mchat_chats', JSON.stringify(chats.map(c => ({ id:c.id, name:c.name, avatar:lowPhoto(c.avatar), peerUid:c.peerUid, real:true, last:c.last||'', time:c.time||'', ts:c.ts||0 }))));
+    localStorage.setItem('mchat_chats', JSON.stringify(chats.map(c => ({ id:c.id, name:c.name, avatar:lowPhoto(c.avatar) || readFaces()[c.peerUid] || '', peerUid:c.peerUid, real:true, last:c.last||'', time:c.time||'', ts:c.ts||0 }))));
   }catch(e){}
 }
 
@@ -1518,7 +1541,7 @@ function renderChatList(){
   const list = document.getElementById('chat-list');
   list.innerHTML = pushBannerHtml() + (chats.length ? '' : '<div class="nc-note" style="padding:28px 24px;text-align:center;">Hozircha suhbat yo\'q. Pastdagi yangi suhbat tugmasi orqali do\'stingizni telefon raqami bilan toping.</div>') + chats.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c => `
     <div class="chat-item" data-id="${c.id}">
-      <span class="pr-wrap"><img class="avatar${stRingCls(c.peerUid)}" src="${c.avatar}"><i class="pr-dot" data-uid="${escHtml(c.peerUid||'')}"></i></span>
+      <span class="pr-wrap"><img class="avatar${stRingCls(c.peerUid)}" src="${faceOf(c)}"><i class="pr-dot" data-uid="${escHtml(c.peerUid||'')}"></i></span>
       <div class="chat-info">
         <div class="chat-row1">
           <div class="chat-name">${escHtml(c.name)}</div>
@@ -3212,7 +3235,7 @@ document.getElementById('resend-link').addEventListener('click', ()=>{
 const logoutRow = document.getElementById('logout-row');
 if(logoutRow){
   logoutRow.addEventListener('click', ()=>{
-    localStorage.removeItem('mchat_authed');
+    localStorage.removeItem('mchat_authed'); document.documentElement.classList.remove('authed');
     localStorage.removeItem('mchat_email');
     localStorage.removeItem('mchat_name');
     localStorage.removeItem('mchat_photo');
@@ -3708,15 +3731,26 @@ document.getElementById('ac-diag-btn').addEventListener('click', runDiagnostics)
 function maybePromptPhone(){
   if(!myUid()) return;
   if(localStorage.getItem('mchat_authed') !== '1') return;
-  if(localStorage.getItem('mchat_phone') || localStorage.getItem('mchat_phone_prompted') === '1') return;
+  if(phoneFull(localStorage.getItem('mchat_phone') || '')) return;
   const el = document.getElementById('phone-prompt');
   if(el.style.display === 'flex') return;
-  localStorage.setItem('mchat_phone_prompted', '1');
   el.style.display = 'flex';
+  checkPromptPhone();
 }
+function phoneFull(v){
+  const d = String(v || '').replace(/\D/g, '');
+  const need = d.startsWith('998') ? 12 : (d[0] === '7' || d[0] === '8') ? 11 : 10;
+  return d.length >= need && d.length <= 15;
+}
+function checkPromptPhone(){
+  const v = document.getElementById('pp-phone').value, ok = phoneFull(v), b = document.getElementById('pp-save');
+  b.style.opacity = ok ? '' : '.4'; b.style.pointerEvents = ok ? '' : 'none';
+  document.getElementById('pp-warn').style.display = (!ok && v.trim()) ? 'block' : 'none';
+}
+document.getElementById('pp-phone').addEventListener('input', checkPromptPhone);
 document.getElementById('pp-save').addEventListener('click', ()=>{
   const phone = document.getElementById('pp-phone').value.trim();
-  if(!normPhone(phone)){ showToast("Raqamni to'liq kiriting: +998 90 123 45 67"); return; }
+  if(!phoneFull(phone)){ showToast("Raqamni to'liq kiriting: +998 90 123 45 67"); return; }
   localStorage.setItem('mchat_phone', phone);
   document.getElementById('phone-prompt').style.display = 'none';
   syncMyProfile();
@@ -4370,7 +4404,7 @@ async function sendMediaFile(file){
         const r = await prepareImageFs(file);
         await s3Send(chat, r.blob, 'private-chats', 'jpg', { type: 'image', mime: 'image/jpeg', thumb: r.thumb });
       }catch(e){
-        showToast("Cloud.ru ishlamadi: " + String((e && e.message) || e).slice(0, 50));
+        if(!/permission/i.test(String((e && e.message) || e))) showToast("Cloud.ru ishlamadi: " + String((e && e.message) || e).slice(0, 50));
         await sendImageViaFirestore(chat, file);
       }
     }else if(isVid){
@@ -4382,7 +4416,7 @@ async function sendMediaFile(file){
         if(vi.thumb && vi.thumb.length <= 20000) extra.thumb = vi.thumb;
         await s3Send(chat, file, 'private-chats', ext || 'mp4', extra);
       }catch(e){
-        showToast("Cloud.ru ishlamadi: " + String((e && e.message) || e).slice(0, 50));
+        if(!/permission/i.test(String((e && e.message) || e))) showToast("Cloud.ru ishlamadi: " + String((e && e.message) || e).slice(0, 50));
         await sendVideoViaFirestore(chat, file);
       }
     }else{
@@ -6200,7 +6234,7 @@ async function rlPublishItem(item){
     const mv = $('media-viewer'); if(vis(mv)){ mv.style.display = 'none'; return true; }
     const av = $('av-viewer'); if(vis(av)){ av.style.display = 'none'; return true; }
     const am = $('account-modal-overlay'); if(vis(am)){ const c = $('modal-cancel'); if(c) c.click(); else am.style.display = 'none'; return true; }
-    const pp = $('phone-prompt'); if(vis(pp)){ pp.style.display = 'none'; return true; }
+    const pp = $('phone-prompt'); if(vis(pp)){ return true; }
     const co = $('call-overlay'); if(vis(co)) return true;      // qo'ng'iroq paytida ilovadan chiqib ketmaydi
     const dd = $('chat-menu-dropdown'); if(vis(dd)){ dd.style.display = 'none'; return true; }
     // Ekranlar: ichki ekran -> o'zining "orqaga" tugmasi
