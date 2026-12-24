@@ -6819,7 +6819,22 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   const screen = document.getElementById('screen-chat-detail');
   const top = document.createElement('div');
   top.className = 'mu-top'; top.style.display = 'none';
-  top.innerHTML = '<button class="mu-btn"></button><span></span><button class="mu-x">\u00d7</button>';
+  top.innerHTML = '<span></span><button class="mu-g mu-prev"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 6v12L3 12zM21 6v12l-8-6z"/></svg></button><button class="mu-btn mu-g"></button><button class="mu-g mu-next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6l8 6-8 6zM13 6l8 6-8 6z"/></svg></button><button class="mu-x">\u00d7</button>';
+  /* shu chatdagi musiqalar ketma-ketligi */
+  let list = [];
+  const remember = () => {
+    const chat = chats.find(c => c.id === activeChatId); if(!chat) return;
+    const all = (chat.messages || []).map(x => /^🎵 ([\s\S]*?)\n\[f:([^\]]+)\]$/.exec(x.text || '')).filter(Boolean).map(x => ({ name: x[1], key: x[2] }));
+    if(all.some(x => x.key === cur)) list = all;
+  };
+  function step(d){
+    remember();
+    const i = list.findIndex(x => x.key === cur); if(i < 0 || list.length < 2) { player.currentTime = 0; return; }
+    const t = list[(i + d + list.length) % list.length]; start(t.key, t.name);
+  }
+  top.querySelector('.mu-prev').addEventListener('click', () => step(-1));
+  top.querySelector('.mu-next').addEventListener('click', () => step(1));
+  player.addEventListener('ended', () => { remember(); const i = list.findIndex(x => x.key === cur); if(i >= 0 && i < list.length - 1) step(1); });
   screen.appendChild(top);
   top.querySelector('.mu-btn').addEventListener('click', () => { player.paused ? player.play().catch(() => {}) : player.pause(); });
   top.querySelector('.mu-x').addEventListener('click', () => { player.pause(); cur = null; sync(); });
@@ -6843,5 +6858,17 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
   notifyPeer = function(to, kind, text){ return push(to, kind, String(text || '').replace(/\n\[f:[^\]]+\]$/, '')); };
 })();
 </script>
+<style>
+/* shisha uslubidagi xabarlar */
+#messages .bubble:not(.bare){ background:rgba(255,255,255,.62) !important; -webkit-backdrop-filter:blur(18px) saturate(180%); backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(255,255,255,.75) !important; box-shadow:0 6px 18px rgba(0,0,0,.2) !important; color:#111; }
+#messages .bubble.out:not(.bare){ background:rgba(217,253,211,.64) !important; }
+#messages .bubble:not(.bare)::before, #messages .bubble:not(.bare)::after{ display:none !important; }
+.mu-g, .mu-top .mu-btn.mu-g, #messages .voice-play-btn{ flex:none; border-radius:50%; background:rgba(255,255,255,.5) !important; -webkit-backdrop-filter:blur(12px) saturate(180%); backdrop-filter:blur(12px) saturate(180%); border:1px solid rgba(255,255,255,.9) !important; box-shadow:0 3px 10px rgba(0,0,0,.2), inset 0 1px 2px #fff; color:#0B7A3D; }
+.mu-g{ width:38px; height:38px; padding:0; display:flex; align-items:center; justify-content:center; }
+.mu-g svg, .mu-top .mu-btn.mu-g svg{ width:19px; height:19px; fill:#0B7A3D; }
+#messages .voice-play-btn svg{ color:#0B7A3D !important; }
+#messages .bubble.out .voice-bubble .voice-play-btn{ order:3; }
+.mu-top{ gap:7px !important; padding-left:16px !important; }
+</style>
 </body>
 </html>
