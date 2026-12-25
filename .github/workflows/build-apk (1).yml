@@ -908,6 +908,16 @@ jobs:
               @Override
               protected void onResume() {
                   super.onResume();
+                  // ilova ochilganda xabar bildirishnomalari o'chadi (qo'ng'iroqqa tegilmaydi)
+                  if (android.os.Build.VERSION.SDK_INT >= 23) {
+                      android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      for (android.service.notification.StatusBarNotification n : nm.getActiveNotifications()) {
+                          android.app.Notification x = n.getNotification();
+                          if ((x.flags & android.app.Notification.FLAG_ONGOING_EVENT) == 0 && !"call".equals(x.category)) {
+                              nm.cancel(n.getTag(), n.getId());
+                          }
+                      }
+                  }
                   if (waitingSettings) {
                       waitingSettings = false;
                       proceed();
