@@ -7144,12 +7144,127 @@ document.addEventListener('contextmenu', e => { if(!e.target.closest('input, tex
     /* Google'siz kirganlarda email yo'q; "Chiqish" bosilsa akkaunt qaytmaydi */
     const mail = localStorage.getItem('mchat_email') || '', em = $('profile-edit-email');
     em.style.display = em.previousElementSibling.style.display = mail ? '' : 'none';
-    const out = $('logout-row'); if(out) out.style.display = mail ? '' : 'none';
+    const out = $('logout-row'); if(out) out.style.display = '';
   }
   $('settings-profile-row').addEventListener('click', () => { birth.value = localStorage.getItem('mchat_birth') || ''; paint(); });
   $('profile-edit-save').addEventListener('click', () => { if(birth.value) localStorage.setItem('mchat_birth', birth.value); });
   phone.addEventListener('input', paint);
   paint();
+})();
+</script>
+<style>
+#chat-menu-dropdown{ background:rgba(255,255,255,.55) !important; -webkit-backdrop-filter:blur(24px) saturate(180%); backdrop-filter:blur(24px) saturate(180%); border:1px solid rgba(255,255,255,.8) !important; border-radius:24px !important; box-shadow:0 12px 34px rgba(0,0,0,.3) !important; padding:8px !important; width:250px !important; }
+#chat-menu-dropdown .chat-menu-item{ display:flex; align-items:center; gap:11px; border:0; background:none; border-radius:16px; padding:9px 8px; font-size:14px; font-weight:700; text-align:left; color:#111; white-space:nowrap; }
+body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; }
+.cm-ic{ flex:none; width:34px; height:34px; border-radius:11px; display:flex; align-items:center; justify-content:center; }
+.cm-ic svg{ width:19px !important; height:19px !important; }
+#input-pill > svg:first-child{ color:#f59e0b !important; } #attach-btn{ color:#16a34a !important; } #clip-btn{ color:#8b5cf6 !important; }
+.ov{ position:fixed; inset:0; z-index:2147483100; background:rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; padding:24px; }
+.ov > div{ width:100%; max-width:340px; background:rgba(255,255,255,.82); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px); border-radius:24px; padding:20px; color:#111; text-align:center; }
+.ov input{ width:100%; box-sizing:border-box; margin-top:12px; padding:12px; border-radius:14px; border:1px solid #ccc; font-size:18px; text-align:center; }
+.ov button{ width:100%; border:0; border-radius:14px; padding:13px; font-size:16px; font-weight:700; margin-top:10px; background:#0B7A3D; color:#fff; }
+.ov button.sec{ background:#e8eaed; color:#111; }
+</style>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const tr = (ru, uz) => { let r = false; try{ r = curLang() === 'ru'; }catch(e){} return r ? ru : uz; };
+  /* oddiy dialog: inputs=[placeholder...]; qaytaradi: qiymatlar yoki null */
+  function ask(title, inputs, ok){
+    return new Promise(done => {
+      const o = document.createElement('div'); o.className = 'ov';
+      o.innerHTML = '<div><b></b>' + inputs.map(() => '<input type="password" inputmode="numeric" maxlength="12">').join('') + '<button></button><button class="sec"></button></div>';
+      o.querySelector('b').textContent = title;
+      const f = [...o.querySelectorAll('input')], b = o.querySelectorAll('button');
+      f.forEach((x, i) => x.placeholder = inputs[i]); b[0].textContent = ok || 'OK'; b[1].textContent = tr('Отмена', 'Bekor qilish');
+      b[0].onclick = () => { o.remove(); done(f.map(x => x.value.trim())); };
+      b[1].onclick = () => { o.remove(); done(null); };
+      document.body.appendChild(o); if(f[0]) f[0].focus();
+    });
+  }
+  const hash = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mchat:' + v)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const lockKey = id => 'mchat_lock_' + id, locked = id => localStorage.getItem(lockKey(id));
+  async function check(id){
+    const v = await ask(tr('Введите пароль чата', 'Chat parolini kiriting'), [tr('Пароль', 'Parol')]);
+    if(!v) return false;
+    if(await hash(v[0]) === locked(id)) return true;
+    showToast(tr('Неверный пароль', 'Parol noto\u2018g\u2018ri')); return false;
+  }
+  async function newPin(id){
+    const v = await ask(tr('Новый пароль (минимум 4 цифры)', 'Yangi parol (kamida 4 ta)'), [tr('Пароль', 'Parol'), tr('Повторите', 'Takrorlang')]);
+    if(!v) return;
+    if(v[0].length < 4 || v[0] !== v[1]){ showToast(tr('Пароли не совпадают или короткие', 'Parol qisqa yoki mos emas')); return; }
+    localStorage.setItem(lockKey(id), await hash(v[0])); showToast(tr('Пароль сохранён', 'Parol saqlandi')); renderChatList();
+  }
+  const open = openChat;
+  openChat = async function(id){ if(locked(id) && !(await check(id))) return; return open(id); };
+  /* tozalash faqat shu telefonda */
+  const cleared = id => Number(localStorage.getItem('mchat_cleared_' + id) || 0);
+  const render = renderMessages;
+  renderMessages = function(chat){
+    const t = chat && cleared(chat.id);
+    return render(t ? Object.assign({}, chat, { messages: chat.messages.filter(m => Number(m.createdAt || Date.now()) > t) }) : chat);
+  };
+  /* menyu */
+  const dd = $('chat-menu-dropdown');
+  dd.querySelectorAll('.placeholder').forEach(x => x.remove());
+  const add = id => { const d = document.createElement('div'); d.className = 'chat-menu-item'; d.id = id; dd.appendChild(d); return d; };
+  const ITEMS = [
+    [$('menu-wallpaper-btn'), '#8b5cf6', '<rect x="3" y="4" width="18" height="16" rx="4"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>', 'Фон чата', 'Chat foni'],
+    [$('menu-fontsize-btn'), '#2563eb', '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>', 'Размер шрифта', 'Shrift o\u2018lchami'],
+    [add('cm-lock'), '#ea580c', '<rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 'Заблокировать чат', 'Chatni bloklash'],
+    [add('cm-unlock'), '#16a34a', '<rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', 'Разблокировать чат', 'Blokdan chiqarish'],
+    [add('cm-pass'), '#0d9488', '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>', 'Сменить пароль', 'Parolni o\u2018zgartirish'],
+    [add('cm-clear'), '#dc2626', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', 'Очистить чат', 'Chatni tozalash']
+  ];
+  function paint(){ ITEMS.forEach(([el, c, p, ru, uz]) => { el.innerHTML = '<span class="cm-ic" style="background:' + c + '"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg></span>' + tr(ru, uz); }); }
+  paint(); $('chat-menu-btn').addEventListener('click', paint);
+  const on = (id, fn) => $(id).addEventListener('click', e => { e.stopPropagation(); dd.style.display = 'none'; if(activeChatId !== null) fn(activeChatId); });
+  const none = () => showToast(tr('Чат не заблокирован', 'Chat bloklanmagan'));
+  on('cm-lock', id => locked(id) ? showToast(tr('Чат уже заблокирован', 'Chat allaqachon bloklangan')) : newPin(id));
+  on('cm-unlock', async id => { if(!locked(id)) return none(); if(await check(id)){ localStorage.removeItem(lockKey(id)); showToast(tr('Чат разблокирован', 'Blok olib tashlandi')); renderChatList(); } });
+  on('cm-pass', async id => { if(!locked(id)) return none(); if(await check(id)) newPin(id); });
+  on('cm-clear', async id => {
+    if(!(await ask(tr('Очистить чат на этом телефоне?', 'Chat shu telefonda tozalansinmi?'), [], tr('Очистить', 'Tozalash')))) return;
+    localStorage.setItem('mchat_cleared_' + id, String(Date.now()));
+    const chat = chats.find(c => c.id === id); if(chat) renderMessages(chat); renderChatList();
+  });
+  /* ro'yxatda bloklangan yoki tozalangan chat matni yashiriladi */
+  const list = $('chat-list');
+  function hide(){
+    [...list.querySelectorAll('.chat-msg')].forEach(el => {
+      const row = el.closest('.chat-item') || el.parentElement.parentElement, n = row && row.querySelector('.chat-name');
+      const c = n && chats.find(x => x.name === n.textContent.trim()); if(!c) return;
+      const t = cleared(c.id), want = locked(c.id) ? '\ud83d\udd12' : (t && Number(c.ts || 0) <= t ? ' ' : null);
+      if(want !== null && el.textContent !== want) el.textContent = want;
+    });
+  }
+  new MutationObserver(hide).observe(list, { childList: true, subtree: true }); hide();
+
+  /* sozlamalar: reklama va chiqish */
+  const out = $('logout-row');
+  if(out){
+    const ads = out.cloneNode(true); ads.id = 'ads-row'; out.before(ads);
+    const tile = ads.querySelector('span'); if(tile){ tile.style.background = 'linear-gradient(135deg,#facc15,#f59e0b)'; tile.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:23px;height:23px;margin:0"><path d="M4 10v4h3l8 5V5l-8 5zM19 9a4 4 0 0 1 0 6M8 14l1 6"/></svg>'; }
+    const paintRows = () => {
+      const set = (row, a, b) => { const sub = row.querySelector('.settings-row-sub'); if(!sub) return; sub.textContent = b; const t = sub.previousElementSibling; if(t) t.textContent = a; };
+      out.style.display = '';
+      set(ads, tr('Реклама', 'Reklama'), tr('Объявления', 'E\u2019lonlar'));
+      set(out, tr('Выйти', 'Chiqish'), tr('Выйти из приложения', 'Ilovadan chiqish'));
+    };
+    paintRows(); document.querySelectorAll('[data-nav="settings"]').forEach(b => b.addEventListener('click', () => setTimeout(paintRows, 50)));
+    ads.addEventListener('click', () => ask(tr('Рекламы пока нет', 'Hozircha reklama yo\u2018q'), []));
+    let allow = false;
+    out.addEventListener('click', async e => {
+      if(allow){ allow = false; return; }
+      e.stopImmediatePropagation(); e.preventDefault();
+      const anon = !localStorage.getItem('mchat_email');
+      if(!(await ask(anon ? tr('Выйти? Этот аккаунт и его чаты восстановить будет нельзя.', 'Chiqasizmi? Bu akkaunt va chatlarni qaytarib bo\u2018lmaydi.') : tr('Выйти из аккаунта?', 'Akkauntdan chiqasizmi?'), [], tr('Выйти', 'Chiqish')))) return;
+      try{ await firebase.auth().signOut(); }catch(x){ showToast(tr('Нет связи', 'Aloqa yo\u2018q')); return; }
+      Object.keys(localStorage).filter(k => k.startsWith('mchat_') && k !== 'mchat_lang').forEach(k => localStorage.removeItem(k));
+      location.reload();
+    }, true);
+  }
 })();
 </script>
 </body>
