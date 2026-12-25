@@ -107,7 +107,7 @@ jobs:
                       android:label="M-CHAT">
                       <meta-data
                           android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
-                          android:resource="@drawable/ic_fg" />
+                          android:resource="@drawable/splash_logo" />
                       <meta-data
                           android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR"
                           android:resource="@color/brand" />
@@ -400,6 +400,47 @@ jobs:
                           finish();
                       }
                   }, 45000);
+              }
+
+              private android.media.Ringtone ringtone;
+              private android.os.Vibrator vibrator;
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus && ringtone == null) {
+                      cancelNotification();
+                      try {
+                          ringtone = android.media.RingtoneManager.getRingtone(this,
+                                  android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_RINGTONE));
+                          if (Build.VERSION.SDK_INT >= 28) {
+                              ringtone.setLooping(true);
+                          }
+                          ringtone.play();
+                          android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                          if (am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_SILENT) {
+                              vibrator = (android.os.Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+                              vibrator.vibrate(new long[]{0, 800, 800}, 0);
+                          }
+                      } catch (Throwable e) {
+                          // ovoz bo'lmasa ham oyna ishlaydi
+                      }
+                  }
+              }
+
+              @Override
+              protected void onStop() {
+                  super.onStop();
+                  try {
+                      if (ringtone != null) {
+                          ringtone.stop();
+                      }
+                      if (vibrator != null) {
+                          vibrator.cancel();
+                      }
+                  } catch (Throwable e) {
+                      // e'tibor bermaymiz
+                  }
               }
 
               private void loadPhoto(final AvatarView avatar, final String urlStr) {
@@ -1167,6 +1208,8 @@ jobs:
               <files-path name="twa_splash" path="twa_splash/" />
           </paths>
           MCHAT_EOF_FP
+          mkdir -p android/app/src/main/res/drawable-xhdpi
+          cp icon-192.png android/app/src/main/res/drawable-xhdpi/splash_logo.png
           mkdir -p android/app/src/main/res/drawable-anydpi-v26
           cp icon-512.png android/app/src/main/res/drawable/ic_fg.png
           cat > 'android/app/src/main/res/drawable-anydpi-v26/ic_launcher.xml' <<'MCHAT_EOF_AI'
