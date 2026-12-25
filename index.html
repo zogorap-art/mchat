@@ -7173,7 +7173,7 @@ body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; 
   function ask(title, inputs, ok){
     return new Promise(done => {
       const o = document.createElement('div'); o.className = 'ov';
-      o.innerHTML = '<div><b></b>' + inputs.map(() => '<input type="password" inputmode="numeric" maxlength="12">').join('') + '<button></button><button class="sec"></button></div>';
+      o.innerHTML = '<div><b></b>' + inputs.map(() => '<input type="text" inputmode="numeric" maxlength="12" autocomplete="off" style="-webkit-text-security:disc">').join('') + '<button></button><button class="sec"></button></div>';
       o.querySelector('b').textContent = title;
       const f = [...o.querySelectorAll('input')], b = o.querySelectorAll('button');
       f.forEach((x, i) => x.placeholder = inputs[i]); b[0].textContent = ok || 'OK'; b[1].textContent = tr('Отмена', 'Bekor qilish');
@@ -7265,6 +7265,50 @@ body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; 
       location.reload();
     }, true);
   }
+})();
+</script>
+<style>
+.st-cards{ background:radial-gradient(circle at 12% 18%, #7ee2a8, transparent 45%), radial-gradient(circle at 88% 85%, #5fd0e0, transparent 45%), #d9f3e3 !important; }
+.st-card{ background:rgba(255,255,255,.45) !important; -webkit-backdrop-filter:blur(18px) saturate(180%); backdrop-filter:blur(18px) saturate(180%); border:1px solid rgba(255,255,255,.85); box-shadow:0 8px 24px rgba(10,90,50,.2), inset 0 1px 2px #fff !important; }
+</style>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const tr = (ru, uz) => { let r = false; try{ r = curLang() === 'ru'; }catch(e){} return r ? ru : uz; };
+  /* qabul qiluvchi ilovada o'tirgan bo'lsa, unga bildirishnoma yuborilmaydi */
+  const push = notifyPeer;
+  notifyPeer = async function(to, kind, text){
+    if(kind !== 'call'){
+      try{
+        const d = await getDb().collection('presence').doc(to).get(), x = d.exists ? d.data() : null;
+        if(x && x.vis === '1' && Date.now() - Number(x.t) < 70000) return;
+      }catch(e){}
+    }
+    return push(to, kind, text);
+  };
+  /* ruxsatlar oynasi: bir marta, ilova ichida */
+  const KEY = 'mchat_perms';
+  function panel(){
+    if(localStorage.getItem(KEY) || localStorage.getItem('mchat_authed') !== '1' || $('reg').style.display === 'block') return false;
+    const o = document.createElement('div'); o.className = 'ov';
+    const row = (k, c, t) => '<p data-p="' + k + '" style="display:flex;align-items:center;gap:12px;margin:12px 0 0;text-align:left;font-weight:700"><span style="width:38px;height:38px;border-radius:12px;background:' + c + '"></span><span style="flex:1">' + t + '</span><em style="font-style:normal">•</em></p>';
+    o.innerHTML = '<div><b>' + tr('Разрешения для M-CHAT', 'M-CHAT uchun ruxsatlar') + '</b>' + row('geo', '#16a34a', tr('📍 Местоположение', '📍 Joylashuv')) + row('mic', '#ea580c', tr('🎤 Микрофон', '🎤 Mikrofon')) + row('cam', '#2563eb', tr('📷 Камера', '📷 Kamera')) + '<button>' + tr('Разрешить', 'Ruxsat berish') + '</button><button class="sec">' + tr('Позже', 'Keyinroq') + '</button></div>';
+    document.body.appendChild(o);
+    const mark = (k, ok) => { o.querySelector('[data-p="' + k + '"] em').textContent = ok ? '✅' : '❌'; };
+    const media = async c => { try{ const st = await navigator.mediaDevices.getUserMedia(c); st.getTracks().forEach(t => t.stop()); return true; }catch(e){ return false; } };
+    const close = () => { localStorage.setItem(KEY, '1'); o.remove(); };
+    const [go, later] = o.querySelectorAll('button');
+    later.onclick = close;
+    go.onclick = async () => {
+      go.disabled = true;
+      mark('geo', await new Promise(r => navigator.geolocation.getCurrentPosition(() => r(true), () => r(false), { timeout: 20000 })));
+      mark('mic', await media({ audio: true }));
+      mark('cam', await media({ video: true }));
+      go.disabled = false; go.textContent = tr('Готово', 'Tayyor'); go.onclick = close; later.style.display = 'none';
+    };
+    return true;
+  }
+  if(!panel()){ const t = setInterval(() => { if(localStorage.getItem(KEY) || panel()) clearInterval(t); }, 2000); }
 })();
 </script>
 </body>
