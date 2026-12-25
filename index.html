@@ -2657,7 +2657,7 @@ function onIncomingCall(docSnap){
   const aa = Number(sessionStorage.getItem('mchat_auto_accept') || 0);
   if(aa > Date.now()){
     sessionStorage.removeItem('mchat_auto_accept');
-    setTimeout(()=>{ if(callState === st) acceptCall(); }, 400);
+    setTimeout(()=>{ if(callState === st) acceptCall(); }, 0);
   }
 }
 
@@ -7311,5 +7311,11 @@ body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; 
   if(!panel()){ const t = setInterval(() => { if(localStorage.getItem(KEY) || panel()) clearInterval(t); }, 2000); }
 })();
 </script>
+<style>
+/* APK'da kiruvchi qo'ng'iroqni telefonning o'z oynasi ko'rsatadi; bu faqat zaxira */
+html.apk #call-overlay.incoming{ visibility:hidden; animation:mcShow 0s linear 8s forwards; }
+@keyframes mcShow{ to{ visibility:visible; } }
+</style>
+<script>if(localStorage.getItem('mchat_apk') === '1') document.documentElement.classList.add('apk');</script>
 </body>
 </html>
