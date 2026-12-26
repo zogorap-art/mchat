@@ -1209,7 +1209,7 @@ jobs:
           </paths>
           MCHAT_EOF_FP
           mkdir -p android/app/src/main/res/drawable-xhdpi
-          cp icon-192.png android/app/src/main/res/drawable-xhdpi/splash_logo.png
+          cp splash_logo.png android/app/src/main/res/drawable-xhdpi/splash_logo.png 2>/dev/null || cp icon-512.png android/app/src/main/res/drawable-xhdpi/splash_logo.png
           mkdir -p android/app/src/main/res/drawable-anydpi-v26
           cp icon-512.png android/app/src/main/res/drawable/ic_fg.png
           cat > 'android/app/src/main/res/drawable-anydpi-v26/ic_launcher.xml' <<'MCHAT_EOF_AI'
