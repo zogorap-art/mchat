@@ -3700,7 +3700,7 @@ function renderNewChatList(){
   const match = (name)=> !q || String(name).toLowerCase().indexOf(q) !== -1;
   let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
   let html = '<div class="nc-scan" style="display:flex;align-items:center;gap:16px;margin:4px 0;padding:8px 18px;cursor:pointer"><span style="flex:none;width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#22c55e,#0B7A3D);box-shadow:0 4px 12px rgba(0,0,0,.18);pointer-events:none"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:26px;height:26px"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c.6-2.2 2.2-3 4-3s3.4.8 4 3M2 8h2M2 12h2M2 16h2"/></svg></span><span style="font-size:17px;pointer-events:none">' + (ru ? 'Контакты телефона' : 'Telefon kontaktlari') + '</span></div>';
-  const recent = chats.filter(ch => match(ch.name)).slice(0, 3);
+  const recent = chats.filter(ch => match(ch.name)).slice(0, 50);
   if(recent.length) html += '<div class="nc-section">Tez-tez muloqot qilasiz</div>' + recent.map(ch => ncRow('chat', String(ch.id), ch.name, ch.avatar)).join('');
   const cs = contacts.filter(x => match(x.name));
   if(cs.length) html += '<div class="nc-section">M-CHAT kontaktlari</div>' + cs.map(x => ncRow('contact', x.uid, x.name, x.photo)).join('');
@@ -3714,7 +3714,7 @@ function renderNewChatList(){
   else if(!ds.length && !q && !scannedNums.length) note = "";
   else if(!ds.length && !q) note = "Kontaktlaringiz orasida hali M-CHAT foydalanuvchisi topilmadi.";
   el.innerHTML = html + (note ? '<div class="nc-note">' + note + '</div>' : '');
-  document.getElementById('nc-count').textContent = (contacts.length + dirUsers.length) + " ta kontakt";
+  document.getElementById('nc-count').textContent = (contacts.length + dirUsers.length) + (curLang() === 'ru' ? " контактов" : " ta kontakt");
 }
 
 function startChatWith(user){
@@ -7285,7 +7285,7 @@ body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; 
     return push(to, kind, text);
   };
   /* ruxsatlar oynasi: bir marta, ilova ichida */
-  const KEY = 'mchat_perms';
+  const KEY = 'mchat_perms2';
   function panel(){
     if(localStorage.getItem(KEY) || localStorage.getItem('mchat_authed') !== '1' || $('reg').style.display === 'block') return false;
     const o = document.createElement('div'); o.className = 'ov';
@@ -7302,6 +7302,8 @@ body:has(#chat-menu-dropdown[style*="block"]) .mu-top{ display:none !important; 
       mark('geo', await new Promise(r => navigator.geolocation.getCurrentPosition(() => r(true), () => r(false), { timeout: 20000 })));
       mark('mic', await media({ audio: true }));
       mark('cam', await media({ video: true }));
+      const cb = document.createElement('button'); cb.textContent = tr('👤 Выбрать контакты', '👤 Kontaktlarni tanlash');
+      cb.onclick = () => { close(); scanPhoneContacts(); }; go.before(cb);
       go.disabled = false; go.textContent = tr('Готово', 'Tayyor'); go.onclick = close; later.style.display = 'none';
     };
     return true;
@@ -7329,6 +7331,27 @@ html.apk #call-overlay.incoming{ visibility:hidden; animation:mcShow 0s linear 8
     const p = localStorage.getItem('mchat_phone'); if(!p || localStorage.getItem('mchat_phone_norm')){ clearInterval(t); return; }
     try{ if(myUid()){ const r = await syncMyPhone(p); if(r !== 'off') clearInterval(t); } }catch(e){}
   }, 4000);
+})();
+</script>
+<style>
+/* istoriyalar qatorga sig'masa pastga tushadi, shisha fon ham birga cho'ziladi */
+#screen-status #st-others{ display:flex !important; flex-wrap:wrap !important; height:auto !important; max-height:none !important; overflow:visible !important; flex:none !important; row-gap:14px; }
+#screen-status #st-others > *{ flex:0 0 25% !important; max-width:25%; margin-left:0 !important; margin-right:0 !important; box-sizing:border-box; text-align:center; }
+</style>
+<script>
+(function(){
+  const title = document.querySelector('.nc-header-titles .detail-title');
+  const scr = title.closest('.screen');
+  function tx(){
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    title.textContent = ru ? 'Выберите контакт' : 'Kontaktni tanlang';
+    scr.querySelectorAll('.nc-name').forEach(el => { if(/^(Yangi kontakt|Новый контакт)$/.test(el.textContent)) el.textContent = ru ? 'Новый контакт' : 'Yangi kontakt'; });
+    const c = document.getElementById('nc-count'), n = parseInt(c.textContent, 10) || 0, t = n + (ru ? ' контактов' : ' ta kontakt');
+    if(c.textContent !== t) c.textContent = t;
+  }
+  new MutationObserver(tx).observe(scr, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(tx).observe(document.getElementById('nc-count'), { childList: true });
+  tx();
 })();
 </script>
 </body>
