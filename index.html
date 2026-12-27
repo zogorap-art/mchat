@@ -7354,5 +7354,92 @@ html.apk #call-overlay.incoming{ visibility:hidden; animation:mcShow 0s linear 8
   tx();
 })();
 </script>
+<style>
+#ham-btn{ border:0; background:none; padding:6px; color:#fff; cursor:pointer; }
+.hm{ position:fixed; inset:0; z-index:2147483050; }
+.hm > div{ position:absolute; right:12px; top:calc(62px + env(safe-area-inset-top)); width:272px; max-height:70vh; overflow:auto; box-sizing:border-box; padding:10px; border-radius:26px; background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); border:1px solid rgba(255,255,255,.85); box-shadow:0 14px 36px rgba(0,0,0,.3); }
+.hm button, .hm label{ display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; margin:6px 0; padding:13px 14px; border-radius:18px; border:1px solid rgba(255,255,255,.95); background:rgba(255,255,255,.5); box-shadow:0 3px 10px rgba(0,0,0,.12), inset 0 1px 2px #fff; color:#111; font-size:14px; font-weight:700; text-align:left; }
+/* tungi rejim: ranglar teskari, rasm va videolar asl holida qoladi */
+html.dark{ filter:invert(.92) hue-rotate(180deg); background:#fff; }
+html.dark img, html.dark video, html.dark iframe, html.dark canvas, html.dark .media-vid-ph, html.dark .profile-edit-avatar-wrap{ filter:invert(1) hue-rotate(180deg); }
+html.dark .profile-edit-avatar-wrap img, html.dark .media-vid-ph img{ filter:none; }
+</style>
+<script>
+(function(){
+  const tr = (ru, uz) => { let r = false; try{ r = curLang() === 'ru'; }catch(e){} return r ? ru : uz; };
+  const icons = document.querySelector('#screen-chats .header-icons'); if(!icons) return;
+  icons.innerHTML = '<button id="ham-btn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="width:28px;height:28px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
+  const dark = v => { document.documentElement.classList.toggle('dark', v); localStorage.setItem('mchat_dark', v ? '1' : ''); };
+  dark(localStorage.getItem('mchat_dark') === '1');
+  const hash = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mchat:' + v)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  function sheet(){
+    const o = document.createElement('div'); o.className = 'hm'; o.appendChild(document.createElement('div'));
+    o.onclick = e => { if(e.target === o) o.remove(); };
+    document.body.appendChild(o); return o;
+  }
+  function btn(box, text, fn){ const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.appendChild(b); return b; }
+  function field(box, ph){ const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.maxLength = 12; i.placeholder = ph; i.style.cssText = '-webkit-text-security:disc;width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:14px;border:1px solid #ccc;font-size:17px;text-align:center'; box.appendChild(i); return i; }
+  const locked = c => localStorage.getItem('mchat_lock_' + c.id);
+  function onePass(){
+    const o = sheet(), box = o.firstChild;
+    if(!chats.length){ btn(box, tr('Чатов пока нет', 'Hozircha chat yo\u2018q'), () => o.remove()); return; }
+    const picks = chats.map(c => { const l = document.createElement('label'), x = document.createElement('input'), t = document.createElement('span'); x.type = 'checkbox'; x.disabled = !!locked(c); x.checked = !x.disabled; t.textContent = c.name + (locked(c) ? ' \ud83d\udd12' : ''); l.append(x, t); box.appendChild(l); return { c: c, x: x }; });
+    const a = field(box, tr('Пароль (минимум 4 цифры)', 'Parol (kamida 4 ta)')), b = field(box, tr('Повторите', 'Takrorlang'));
+    btn(box, tr('Сохранить', 'Saqlash'), async () => {
+      const sel = picks.filter(p => p.x.checked && !p.x.disabled);
+      if(!sel.length) return showToast(tr('Выберите чат', 'Chatni tanlang'));
+      if(a.value.length < 4 || a.value !== b.value) return showToast(tr('Пароли не совпадают или короткие', 'Parol qisqa yoki mos emas'));
+      const h = await hash(a.value); sel.forEach(p => localStorage.setItem('mchat_lock_' + p.c.id, h));
+      o.remove(); renderChatList(); showToast(tr('Пароль сохранён', 'Parol saqlandi'));
+    });
+  }
+  function changePass(){
+    const o = sheet(), box = o.firstChild;
+    const old = field(box, tr('Старый пароль', 'Eski parol')), a = field(box, tr('Новый пароль', 'Yangi parol')), b = field(box, tr('Повторите', 'Takrorlang'));
+    btn(box, tr('Сменить', 'O\u2018zgartirish'), async () => {
+      const oh = await hash(old.value), same = chats.filter(c => locked(c) === oh);
+      if(!same.length) return showToast(tr('Старый пароль неверный', 'Eski parol noto\u2018g\u2018ri'));
+      if(a.value.length < 4 || a.value !== b.value) return showToast(tr('Пароли не совпадают или короткие', 'Parol qisqa yoki mos emas'));
+      const h = await hash(a.value); same.forEach(c => localStorage.setItem('mchat_lock_' + c.id, h));
+      o.remove(); showToast(tr('Пароль изменён', 'Parol o\u2018zgartirildi'));
+    });
+  }
+  document.getElementById('ham-btn').addEventListener('click', () => {
+    const o = sheet(), box = o.firstChild, isDark = () => document.documentElement.classList.contains('dark');
+    btn(box, '\ud83e\uddf9 ' + tr('Очистить все чаты', 'Barcha chatni tozalash'), () => {
+      o.remove();
+      const q = sheet(); btn(q.firstChild, tr('Да, очистить на этом телефоне', 'Ha, shu telefonda tozalansin'), () => { chats.forEach(c => localStorage.setItem('mchat_cleared_' + c.id, String(Date.now()))); q.remove(); renderChatList(); });
+      btn(q.firstChild, tr('Отмена', 'Bekor qilish'), () => q.remove());
+    });
+    const m = btn(box, '', () => { dark(!isDark()); paint(); });
+    const paint = () => { m.textContent = isDark() ? '\u2600\ufe0f ' + tr('Дневной режим', 'Kunduzgi rejim') : '\ud83c\udf19 ' + tr('Ночной режим', 'Tungi rejim'); }; paint();
+    btn(box, '\ud83d\udd12 ' + tr('Один пароль для чатов', 'Chatlarga bitta parol'), () => { o.remove(); onePass(); });
+    btn(box, '\ud83d\udd11 ' + tr('Сменить пароль', 'Parolni o\u2018zgartirish'), () => { o.remove(); changePass(); });
+  });
+  /* bo'sh ro'yxat yozuvi tanlangan tilda */
+  const list = document.getElementById('chat-list');
+  function empty(){
+    if(tr('1', '') !== '1') return;
+    list.querySelectorAll('div, p').forEach(el => { if(!el.children.length && el.textContent.includes('suhbat yo')) el.textContent = 'Пока нет чатов. Нажмите «+», чтобы найти друга по номеру телефона.'; });
+  }
+  new MutationObserver(empty).observe(list, { childList: true, subtree: true }); empty();
+})();
+</script>
+<style>#screen-chats .top-header > .tabs{ display:none !important; }</style>
+<script>
+(function(){
+  function tx(){
+    let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
+    document.getElementById('msg-input').placeholder = ru ? 'Напишите сообщение' : 'Xabar yozing';
+    document.getElementById('chat-search').placeholder = ru ? 'Поиск' : 'Qidirish';
+    if(!ru) return;
+    document.querySelectorAll('#chat-list div, #chat-list p').forEach(el => { if(!el.children.length && el.textContent.includes('suhbat yo')) el.textContent = 'Пока нет чатов. Нажмите «+», чтобы найти друга по номеру телефона.'; });
+  }
+  new MutationObserver(tx).observe(document.getElementById('chat-list'), { childList: true, subtree: true });
+  new MutationObserver(tx).observe(document.getElementById('detail-name'), { childList: true, subtree: true });
+  const orig = applyLang; applyLang = function(){ orig(); tx(); };
+  tx(); setTimeout(tx, 1500);
+})();
+</script>
 </body>
 </html>
