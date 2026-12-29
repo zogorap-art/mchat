@@ -7359,10 +7359,6 @@ html.apk #call-overlay.incoming{ visibility:hidden; animation:mcShow 0s linear 8
 .hm{ position:fixed; inset:0; z-index:2147483050; }
 .hm > div{ position:absolute; right:12px; top:calc(62px + env(safe-area-inset-top)); width:272px; max-height:70vh; overflow:auto; box-sizing:border-box; padding:10px; border-radius:26px; background:rgba(255,255,255,.55); -webkit-backdrop-filter:blur(26px) saturate(180%); backdrop-filter:blur(26px) saturate(180%); border:1px solid rgba(255,255,255,.85); box-shadow:0 14px 36px rgba(0,0,0,.3); }
 .hm button, .hm label{ display:flex; align-items:center; gap:10px; width:100%; box-sizing:border-box; margin:6px 0; padding:13px 14px; border-radius:18px; border:1px solid rgba(255,255,255,.95); background:rgba(255,255,255,.5); box-shadow:0 3px 10px rgba(0,0,0,.12), inset 0 1px 2px #fff; color:#111; font-size:14px; font-weight:700; text-align:left; }
-/* tungi rejim: ranglar teskari, rasm va videolar asl holida qoladi */
-html.dark{ filter:invert(.92) hue-rotate(180deg); background:#fff; }
-html.dark img, html.dark video, html.dark iframe, html.dark canvas, html.dark .media-vid-ph, html.dark .profile-edit-avatar-wrap{ filter:invert(1) hue-rotate(180deg); }
-html.dark .profile-edit-avatar-wrap img, html.dark .media-vid-ph img{ filter:none; }
 </style>
 <script>
 (function(){
@@ -7377,7 +7373,15 @@ html.dark .profile-edit-avatar-wrap img, html.dark .media-vid-ph img{ filter:non
     o.onclick = e => { if(e.target === o) o.remove(); };
     document.body.appendChild(o); return o;
   }
-  function btn(box, text, fn){ const b = document.createElement('button'); b.textContent = text; b.onclick = fn; box.appendChild(b); return b; }
+  const HI = {
+    clear: ['#f87171,#dc2626', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'],
+    moon: ['#818cf8,#4338ca', '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500z"/>'],
+    sun: ['#fbbf24,#f59e0b', '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
+    lock: ['#fb923c,#ea580c', '<rect x="5" y="11" width="14" height="9" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v1.500"/>'],
+    key: ['#2dd4bf,#0d9488', '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>']
+  };
+  const icon = k => '<span style="flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,' + HI[k][0] + ');box-shadow:0 4px 10px rgba(0,0,0,.18)"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:21px;height:21px">' + HI[k][1] + '</svg></span>';
+  function btn(box, text, fn, k){ const b = document.createElement('button'); b.innerHTML = k ? icon(k) + '<span></span>' : '<span></span>'; b.lastChild.textContent = text; b.onclick = fn; box.appendChild(b); return b; }
   function field(box, ph){ const i = document.createElement('input'); i.type = 'text'; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.maxLength = 12; i.placeholder = ph; i.style.cssText = '-webkit-text-security:disc;width:100%;box-sizing:border-box;margin:6px 0;padding:12px;border-radius:14px;border:1px solid #ccc;font-size:17px;text-align:center'; box.appendChild(i); return i; }
   const locked = c => localStorage.getItem('mchat_lock_' + c.id);
   function onePass(){
@@ -7406,15 +7410,15 @@ html.dark .profile-edit-avatar-wrap img, html.dark .media-vid-ph img{ filter:non
   }
   document.getElementById('ham-btn').addEventListener('click', () => {
     const o = sheet(), box = o.firstChild, isDark = () => document.documentElement.classList.contains('dark');
-    btn(box, '\ud83e\uddf9 ' + tr('Очистить все чаты', 'Barcha chatni tozalash'), () => {
+    btn(box, tr('Очистить все чаты', 'Barcha chatni tozalash'), () => {
       o.remove();
       const q = sheet(); btn(q.firstChild, tr('Да, очистить на этом телефоне', 'Ha, shu telefonda tozalansin'), () => { chats.forEach(c => localStorage.setItem('mchat_cleared_' + c.id, String(Date.now()))); q.remove(); renderChatList(); });
       btn(q.firstChild, tr('Отмена', 'Bekor qilish'), () => q.remove());
-    });
+    }, 'clear');
     const m = btn(box, '', () => { dark(!isDark()); paint(); });
-    const paint = () => { m.textContent = isDark() ? '\u2600\ufe0f ' + tr('Дневной режим', 'Kunduzgi rejim') : '\ud83c\udf19 ' + tr('Ночной режим', 'Tungi rejim'); }; paint();
-    btn(box, '\ud83d\udd12 ' + tr('Один пароль для чатов', 'Chatlarga bitta parol'), () => { o.remove(); onePass(); });
-    btn(box, '\ud83d\udd11 ' + tr('Сменить пароль', 'Parolni o\u2018zgartirish'), () => { o.remove(); changePass(); });
+    const paint = () => { m.innerHTML = icon(isDark() ? 'sun' : 'moon') + '<span></span>'; m.lastChild.textContent = isDark() ? tr('Дневной режим', 'Kunduzgi rejim') : tr('Ночной режим', 'Tungi rejim'); }; paint();
+    btn(box, tr('Один пароль для чатов', 'Chatlarga bitta parol'), () => { o.remove(); onePass(); }, 'lock');
+    btn(box, tr('Сменить пароль', 'Parolni o\u2018zgartirish'), () => { o.remove(); changePass(); }, 'key');
   });
   /* bo'sh ro'yxat yozuvi tanlangan tilda */
   const list = document.getElementById('chat-list');
@@ -7439,6 +7443,51 @@ html.dark .profile-edit-avatar-wrap img, html.dark .media-vid-ph img{ filter:non
   new MutationObserver(tx).observe(document.getElementById('detail-name'), { childList: true, subtree: true });
   const orig = applyLang; applyLang = function(){ orig(); tx(); };
   tx(); setTimeout(tx, 1500);
+})();
+</script>
+<style>
+/* shaffof shisha menyu */
+.hm > div{ background:linear-gradient(150deg, rgba(134,239,172,.38), rgba(255,255,255,.28) 45%, rgba(147,197,253,.38)) !important; }
+.hm button, .hm label{ background:rgba(255,255,255,.3) !important; -webkit-backdrop-filter:blur(10px) saturate(180%); backdrop-filter:blur(10px) saturate(180%); border:1px solid rgba(255,255,255,.8) !important; }
+/* tungi rejim: faqat oq ranglar qorayadi, yashil o'z holicha */
+html.dark, html.dark body{ background:#0b0f0e !important; }
+html.dark .dk-bg{ background-color:#101513 !important; }
+html.dark .dk-glass{ background-color:rgba(32,40,37,.72) !important; }
+html.dark .dk-tx{ color:#eef2f0 !important; }
+html.dark .dk-line{ border-color:#26302c !important; }
+html.dark #screen-status, html.dark #screen-status .st-cards{ background:#101513 !important; }
+html.dark #screen-status .st-card, html.dark #screen-status #st-others{ background:rgba(40,52,47,.7) !important; border-color:rgba(255,255,255,.16); box-shadow:none !important; }
+html.dark .hm > div{ background:rgba(20,28,25,.62) !important; }
+html.dark .hm button, html.dark .hm label{ background:rgba(255,255,255,.1) !important; border-color:rgba(255,255,255,.2) !important; color:#fff !important; }
+</style>
+<script>
+(function(){
+  const root = document.documentElement;
+  const rgba = v => { const m = /rgba?\(([^)]+)\)/.exec(v || ''); if(!m) return null; const a = m[1].split(/[ ,\/]+/).map(Number); return { r: a[0], g: a[1], b: a[2], a: a.length > 3 ? a[3] : 1 }; };
+  const gray = c => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b) < 30;
+  const surface = new WeakMap();
+  function paint(){
+    if(!root.classList.contains('dark')) return;
+    document.querySelectorAll('body, body *').forEach(el => {
+      if(el instanceof SVGElement || /^(SCRIPT|STYLE|IMG|VIDEO|IFRAME|CANVAS)$/.test(el.tagName) || el.closest('#reg, .hm')) return;
+      let dark = surface.get(el);
+      if(dark === undefined){
+        const cs = getComputedStyle(el), bg = rgba(cs.backgroundColor), line = rgba(cs.borderBottomColor);
+        const parent = el.parentElement && surface.has(el.parentElement) ? surface.get(el.parentElement) : true;
+        if(bg && bg.a > 0.3 && gray(bg) && Math.min(bg.r, bg.g, bg.b) > 222){ el.classList.add(bg.a < 0.92 ? 'dk-glass' : 'dk-bg'); dark = true; }
+        else if(bg && bg.a > 0.3) dark = false;
+        else dark = parent;
+        if(line && parseFloat(cs.borderBottomWidth) > 0 && gray(line) && line.r > 200) el.classList.add('dk-line');
+        surface.set(el, dark);
+      }
+      if(dark && !el.classList.contains('dk-tx')){ const c = rgba(getComputedStyle(el).color); if(c && gray(c) && c.r < 150) el.classList.add('dk-tx'); }
+    });
+  }
+  let timer = 0;
+  const later = () => { if(!timer) timer = setTimeout(() => { timer = 0; paint(); }, 60); };
+  new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(later).observe(root, { attributes: true, attributeFilter: ['class'] });
+  later();
 })();
 </script>
 </body>
