@@ -2602,7 +2602,7 @@ async function startOutgoingCall(peer, isVideo){
     iceQueue.forEach(pushIce);
     // Qabul qiluvchi telefon bloklangan bo'lsa, jiringlash davom etishi uchun har 7 soniyada qayta signal yuboramiz
     const ringPush = setInterval(()=>{
-      if(callState === st && !st.connected) notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');
+      if(callState === st && !st.connected && !st.answered) notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');
       else clearInterval(ringPush);
     }, 7000);
     callUnsubs.push(()=> clearInterval(ringPush));
@@ -2615,6 +2615,7 @@ async function startOutgoingCall(peer, isVideo){
         pc.setRemoteDescription(new RTCSessionDescription(d.answer)).then(flushIce).catch(()=>{});
       }
       if(d.status === 'accepted'){
+        st.answered = true; clearInterval(ringPush);
         if(stopRing){ stopRing(); stopRing = null; }
         if(!st.connected){ setCallStatus('Ulanmoqda...'); if(!connectTimeoutId) armConnectTimeout(st); }
       }else if(d.status === 'declined'){
@@ -7659,6 +7660,9 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
 .hold-ov{ position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.35); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
 .hold-box{ position:absolute; right:18px; width:min(270px,calc(100% - 36px)); box-sizing:border-box; padding:8px; border-radius:22px; background:rgba(40,48,45,.62); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); box-shadow:0 12px 40px rgba(0,0,0,.4); }
 .hold-box button{ display:block; width:100%; margin:4px 0; padding:13px 14px; text-align:left; border-radius:14px; font-size:16px; font-weight:600; color:#fff; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.1); cursor:pointer; }
+.hold-box button{ display:flex !important; align-items:center; gap:12px; padding-top:9px !important; padding-bottom:9px !important; }
+.hold-ic{ flex:none; width:36px; height:36px; border-radius:12px; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(0,0,0,.25); }
+.hold-ic svg{ width:21px; height:21px; }
 .hold-box button.red{ background:rgba(220,38,38,.7); }
 .del-box input{ width:100%; box-sizing:border-box; padding:13px; margin-bottom:6px; border-radius:14px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; font-size:16px; text-align:center; }
 .del-box .ok{ background:rgba(22,163,74,.85); }
@@ -7686,10 +7690,10 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
 
   function menu(c, r){
     const o = el('div', 'hold-ov'), box = el('div', 'hold-box');
-    const add = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = () => { o.remove(); fn(c); }; box.appendChild(b); };
-    add('💾  ' + tr('Сохранить контакт', 'Kontaktni saqlash'), save);
-    add('📤  ' + tr('Поделиться', 'Ulashish'), share);
-    add('🗑  ' + tr('Удалить профиль', 'Profilni o\u2018chirish'), remove, 'red');
+    const add = (text, fn, cls, path, colors) => { const b = el('button', cls), ic = el('i', 'hold-ic'); ic.style.background = 'linear-gradient(135deg,' + colors + ')'; ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>'; b.append(ic, el('span', '', text)); b.onclick = () => { o.remove(); fn(c); }; box.appendChild(b); };
+    add(tr('Сохранить контакт', 'Kontaktni saqlash'), save, '', '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/>', '#22c55e,#15803d');
+    add(tr('Поделиться', 'Ulashish'), share, '', '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/>', '#60a5fa,#2563eb');
+    add(tr('Удалить профиль', 'Profilni o\u2018chirish'), remove, 'red', '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', '#f87171,#b91c1c');
     o.appendChild(box); document.body.appendChild(o);
     box.style.top = Math.max(12, Math.min(r.bottom + 8, innerHeight - box.offsetHeight - 12)) + 'px';
     o.onclick = e => { if(e.target === o) o.remove(); };
