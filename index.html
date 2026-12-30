@@ -1578,14 +1578,8 @@ const LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/4gHYSUNDX1BST0Z
     const f = q.get('fcm');
     if(f && /^[A-Za-z0-9_:\-]{20,500}$/.test(f)) localStorage.setItem('mchat_fcm', f);
     if(q.get('accept') === '1') sessionStorage.setItem('mchat_auto_accept', String(Date.now() + 60000));
-    // Boshqa ilovadan "Ulashish" orqali kelgan matn yoki havola
-    let sh = (q.get('text') || '').trim();
-    const su = (q.get('url') || '').trim();
-    if(su && !sh.includes(su)) sh = (sh + ' ' + su).trim();
-    if(!sh) sh = (q.get('title') || '').trim();
-    if(sh) sessionStorage.setItem('mchat_share', sh.slice(0, 4000));
-    if(q.has('src') || q.has('fcm') || q.has('accept') || q.has('text') || q.has('url') || q.has('title')){
-      q.delete('src'); q.delete('fcm'); q.delete('accept'); q.delete('text'); q.delete('url'); q.delete('title');
+    if(q.has('src') || q.has('fcm') || q.has('accept')){
+      q.delete('src'); q.delete('fcm'); q.delete('accept');
       const qs = q.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
     }
@@ -1942,50 +1936,6 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
 
 function pad(n){ return n<10?'0'+n:n; }
 function nowTime(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
-
-/* ---- Boshqa ilovadan ulashilgan havolani suhbatga yuborish ---- */
-function mchatShowShare(){
-  const text = sessionStorage.getItem('mchat_share');
-  if(!text || document.getElementById('share-in')) return;
-  const sel = new Set();
-  const make = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if(txt) e.textContent = txt; return e; };
-  const box = make('div', 'position:fixed;inset:0;z-index:99999;background:#fff;color:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);');
-  box.id = 'share-in';
-  const head = make('div', 'display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#0B7A3D;color:#fff;font-weight:600;font-size:18px;', 'Kimga yuboramiz?');
-  const close = make('span', 'cursor:pointer;padding:0 6px;', '✕');
-  head.appendChild(close);
-  const prev = make('div', 'padding:10px 16px;font-size:14px;color:#555;word-break:break-all;max-height:72px;overflow:hidden;border-bottom:1px solid #eee;', text);
-  const list = make('div', 'flex:1;overflow-y:auto;');
-  const btn = make('button', 'margin:12px 16px;height:48px;border:0;border-radius:24px;background:#0B7A3D;color:#fff;font-size:16px;font-weight:600;opacity:.5;', 'Yuborish');
-  const done = () => { sessionStorage.removeItem('mchat_share'); box.remove(); };
-  close.onclick = done;
-  const targets = chats.filter(c => c.peerUid).sort((a,b)=>(b.ts||0)-(a.ts||0));
-  if(!targets.length) list.appendChild(make('div', 'padding:28px 24px;text-align:center;color:#777;', "Hozircha suhbat yo'q."));
-  targets.forEach(c => {
-    const row = make('div', 'display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;');
-    const img = make('img', 'width:44px;height:44px;border-radius:50%;object-fit:cover;');
-    img.src = faceOf(c);
-    const mark = make('span', 'margin-left:auto;font-size:20px;color:#0B7A3D;', '○');
-    row.append(img, make('span', 'font-size:16px;', c.name), mark);
-    row.onclick = () => {
-      const on = !sel.has(c);
-      if(on) sel.add(c); else sel.delete(c);
-      mark.textContent = on ? '●' : '○';
-      btn.style.opacity = sel.size ? '1' : '.5';
-    };
-    list.appendChild(row);
-  });
-  btn.onclick = async () => {
-    if(!sel.size) return;
-    const to = Array.from(sel);
-    done();
-    let ok = 0;
-    for(const c of to){ if(await sendToFirestore(c, { type:'text', text:text })) ok++; }
-    if(ok) showToast('Yuborildi: ' + ok);
-  };
-  box.append(head, prev, list, btn);
-  document.body.appendChild(box);
-}
 
 function sendMessage(){
   const input = document.getElementById('msg-input');
@@ -3065,7 +3015,6 @@ firebase.auth().onAuthStateChanged(async (user)=>{
     const ph = localStorage.getItem('mchat_phone');
     if(ph && !localStorage.getItem('mchat_phone_norm')) syncMyPhone(ph);
     setTimeout(maybePromptPhone, 1200);
-    setTimeout(mchatShowShare, 600);
   }
 });
 applyProfile();
@@ -7612,6 +7561,93 @@ html.dark #screen-status .st-new .st-cards{ background:transparent !important; }
   }
   new MutationObserver(enhance).observe(document.body, { childList:true, subtree:true });
   enhance();
+})();
+</script>
+<style id="v18-style">
+#screen-status .brand-name::after{ content:none !important; }
+#screen-status .header-icons{ display:none !important; }
+#chat-list .chat-item{ margin:8px 10px; padding-left:12px; padding-right:12px; border-radius:16px !important;
+  background:linear-gradient(135deg,rgba(11,122,61,.14),rgba(11,122,61,.05)) !important; border:1px solid rgba(11,122,61,.22) !important;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 10px rgba(0,0,0,.08); }
+html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,255,.11),rgba(255,255,255,.04)) !important;
+  border-color:rgba(255,255,255,.16) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.35); }
+#chat-list .chat-item *{ border-bottom-color:transparent !important; }
+.del-ov{ position:fixed; inset:0; z-index:100001; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.45); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.del-box{ width:100%; max-width:340px; border-radius:24px; padding:22px; color:#fff; text-align:center; background:rgba(40,48,45,.62); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.del-box h3{ margin:0 0 8px; font-size:19px; } .del-box p{ margin:0 0 18px; font-size:14px; line-height:1.45; opacity:.85; }
+.del-box button{ display:block; width:100%; margin-top:10px; padding:13px; border-radius:14px; font-size:16px; font-weight:600; color:#fff; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.12); cursor:pointer; }
+.del-box .del-yes{ background:rgba(220,38,38,.85); } .del-box button:disabled{ opacity:.5; }
+</style>
+<script id="v18-delete-account">
+(function(){
+  const out = document.getElementById('logout-row');
+  if(!out) return;
+  const tr = (ru, uz) => (localStorage.getItem('mchat_lang') || 'ru') === 'uz' ? uz : ru;
+  const row = out.cloneNode(true); row.id = 'delete-row'; out.before(row);
+  const tile = row.querySelector('span');
+  if(tile){ tile.style.background = 'linear-gradient(135deg,#ef4444,#991b1b)'; tile.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:23px;height:23px;margin:0"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>'; }
+  function paint(){
+    const sub = row.querySelector('.settings-row-sub'); if(!sub) return;
+    sub.textContent = tr('Удалить навсегда', 'Butunlay o\u2018chirish');
+    sub.previousElementSibling.textContent = tr('Удалить аккаунт', 'Akkauntni o\u2018chirish');
+  }
+  paint();
+  document.querySelectorAll('[data-nav="settings"]').forEach(b => b.addEventListener('click', () => setTimeout(paint, 60)));
+
+  const limit = p => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 20000))]);
+
+  async function wipeServer(){
+    const db = getDb(), user = firebase.auth().currentUser;
+    if(!navigator.onLine || !db || !user) throw new Error('offline');
+    const uid = user.uid;
+    /* 1) profil va raqam: birga o'chadi. Ruxsat bo'lmasa hech narsa o'chmaydi */
+    const main = db.batch();
+    main.delete(db.collection('users').doc(uid));
+    const nums = [localStorage.getItem('mchat_phone_norm'), normPhone(localStorage.getItem('mchat_phone') || '')];
+    for(const n of new Set(nums.filter(Boolean))){
+      const ref = db.collection('phones').doc(n), d = await limit(ref.get({ source:'server' }));
+      if(d.exists && d.data().uid === uid) main.delete(ref);
+    }
+    await limit(main.commit());
+    try{ stopRealtime(); }catch(e){}
+    /* 2) qolgan ma'lumotlar */
+    const tryDel = async ref => { try{ await limit(ref.delete()); }catch(e){} };
+    const each = async (q, fn) => { try{ const s = await limit(q.get()); for(const d of s.docs) await fn(d); }catch(e){} };
+    const st = db.collection('statuses').doc(uid);
+    for(const c of ['views','likes','comments']) await each(st.collection(c), d => tryDel(d.ref));
+    await each(db.collection('stmedia').where('from', '==', uid), d => tryDel(d.ref));
+    await each(db.collection('reels').where('uid', '==', uid), d => tryDel(d.ref));
+    for(const c of ['messages','media']) await each(db.collection(c).where('participants', 'array-contains', uid), d => d.data().from === uid ? tryDel(d.ref) : null);
+    await tryDel(st);
+    await tryDel(db.collection('push').doc(uid));
+    await tryDel(db.collection('presence').doc(uid));
+    try{ await limit(user.delete()); }catch(e){ try{ await firebase.auth().signOut(); }catch(x){} }
+  }
+
+  row.addEventListener('click', () => {
+    const o = document.createElement('div'); o.className = 'del-ov';
+    o.innerHTML = '<div class="del-box"><h3></h3><p></p><button class="del-yes"></button><button class="del-no"></button></div>';
+    const h = o.querySelector('h3'), p = o.querySelector('p'), yes = o.querySelector('.del-yes'), no = o.querySelector('.del-no');
+    h.textContent = tr('Вы действительно хотите удалить аккаунт?', 'Siz rostdan ham akkauntni o\u2018chirmoqchimisiz?');
+    p.textContent = tr('Ваш профиль и номер будут удалены с сервера. Чтобы вернуться, нужно зарегистрироваться заново.', 'Profilingiz va raqamingiz serverdan o\u2018chiriladi. Qaytish uchun qaytadan ro\u2018yxatdan o\u2018tish kerak.');
+    yes.textContent = tr('Да, удалить', 'Ha, o\u2018chirilsin');
+    no.textContent = tr('Нет', 'Yo\u2018q');
+    no.onclick = () => o.remove();
+    yes.onclick = async () => {
+      yes.disabled = no.disabled = true; yes.textContent = tr('Удаление...', 'O\u2018chirilmoqda...');
+      try{ await wipeServer(); }
+      catch(e){
+        p.textContent = (e && e.code === 'permission-denied') ? tr('Сервер запретил удаление. Обновите правила Firestore.', 'Server ruxsat bermadi. Firestore qoidalarini yangilang.') : tr('Не удалось. Проверьте интернет.', 'Bajarilmadi. Internetni tekshiring.');
+        yes.disabled = no.disabled = false; yes.textContent = tr('Да, удалить', 'Ha, o\u2018chirilsin');
+        return;
+      }
+      const keep = ['mchat_lang','mchat_dark','mchat_apk','mchat_fcm'];
+      Object.keys(localStorage).forEach(k => { if(k.startsWith('mchat_') && !keep.includes(k)) localStorage.removeItem(k); });
+      document.documentElement.classList.remove('authed');
+      location.reload();
+    };
+    document.body.appendChild(o);
+  });
 })();
 </script>
 </body>
