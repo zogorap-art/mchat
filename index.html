@@ -1578,8 +1578,14 @@ const LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/4gHYSUNDX1BST0Z
     const f = q.get('fcm');
     if(f && /^[A-Za-z0-9_:\-]{20,500}$/.test(f)) localStorage.setItem('mchat_fcm', f);
     if(q.get('accept') === '1') sessionStorage.setItem('mchat_auto_accept', String(Date.now() + 60000));
-    if(q.has('src') || q.has('fcm') || q.has('accept')){
-      q.delete('src'); q.delete('fcm'); q.delete('accept');
+    // Boshqa ilovadan "Ulashish" orqali kelgan matn yoki havola
+    let sh = (q.get('text') || '').trim();
+    const su = (q.get('url') || '').trim();
+    if(su && !sh.includes(su)) sh = (sh + ' ' + su).trim();
+    if(!sh) sh = (q.get('title') || '').trim();
+    if(sh) sessionStorage.setItem('mchat_share', sh.slice(0, 4000));
+    if(q.has('src') || q.has('fcm') || q.has('accept') || q.has('text') || q.has('url') || q.has('title')){
+      q.delete('src'); q.delete('fcm'); q.delete('accept'); q.delete('text'); q.delete('url'); q.delete('title');
       const qs = q.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
     }
@@ -1936,6 +1942,50 @@ document.querySelectorAll('.nav-btn').forEach(btn=>{
 
 function pad(n){ return n<10?'0'+n:n; }
 function nowTime(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+
+/* ---- Boshqa ilovadan ulashilgan havolani suhbatga yuborish ---- */
+function mchatShowShare(){
+  const text = sessionStorage.getItem('mchat_share');
+  if(!text || document.getElementById('share-in')) return;
+  const sel = new Set();
+  const make = (tag, css, txt) => { const e = document.createElement(tag); e.style.cssText = css; if(txt) e.textContent = txt; return e; };
+  const box = make('div', 'position:fixed;inset:0;z-index:99999;background:#fff;color:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);');
+  box.id = 'share-in';
+  const head = make('div', 'display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#0B7A3D;color:#fff;font-weight:600;font-size:18px;', 'Kimga yuboramiz?');
+  const close = make('span', 'cursor:pointer;padding:0 6px;', '✕');
+  head.appendChild(close);
+  const prev = make('div', 'padding:10px 16px;font-size:14px;color:#555;word-break:break-all;max-height:72px;overflow:hidden;border-bottom:1px solid #eee;', text);
+  const list = make('div', 'flex:1;overflow-y:auto;');
+  const btn = make('button', 'margin:12px 16px;height:48px;border:0;border-radius:24px;background:#0B7A3D;color:#fff;font-size:16px;font-weight:600;opacity:.5;', 'Yuborish');
+  const done = () => { sessionStorage.removeItem('mchat_share'); box.remove(); };
+  close.onclick = done;
+  const targets = chats.filter(c => c.peerUid).sort((a,b)=>(b.ts||0)-(a.ts||0));
+  if(!targets.length) list.appendChild(make('div', 'padding:28px 24px;text-align:center;color:#777;', "Hozircha suhbat yo'q."));
+  targets.forEach(c => {
+    const row = make('div', 'display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;');
+    const img = make('img', 'width:44px;height:44px;border-radius:50%;object-fit:cover;');
+    img.src = faceOf(c);
+    const mark = make('span', 'margin-left:auto;font-size:20px;color:#0B7A3D;', '○');
+    row.append(img, make('span', 'font-size:16px;', c.name), mark);
+    row.onclick = () => {
+      const on = !sel.has(c);
+      if(on) sel.add(c); else sel.delete(c);
+      mark.textContent = on ? '●' : '○';
+      btn.style.opacity = sel.size ? '1' : '.5';
+    };
+    list.appendChild(row);
+  });
+  btn.onclick = async () => {
+    if(!sel.size) return;
+    const to = Array.from(sel);
+    done();
+    let ok = 0;
+    for(const c of to){ if(await sendToFirestore(c, { type:'text', text:text })) ok++; }
+    if(ok) showToast('Yuborildi: ' + ok);
+  };
+  box.append(head, prev, list, btn);
+  document.body.appendChild(box);
+}
 
 function sendMessage(){
   const input = document.getElementById('msg-input');
@@ -3015,6 +3065,7 @@ firebase.auth().onAuthStateChanged(async (user)=>{
     const ph = localStorage.getItem('mchat_phone');
     if(ph && !localStorage.getItem('mchat_phone_norm')) syncMyPhone(ph);
     setTimeout(maybePromptPhone, 1200);
+    setTimeout(mchatShowShare, 600);
   }
 });
 applyProfile();
