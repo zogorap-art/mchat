@@ -1578,8 +1578,9 @@ const LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/4gHYSUNDX1BST0Z
     const f = q.get('fcm');
     if(f && /^[A-Za-z0-9_:\-]{20,500}$/.test(f)) localStorage.setItem('mchat_fcm', f);
     if(q.get('accept') === '1') sessionStorage.setItem('mchat_auto_accept', String(Date.now() + 60000));
-    if(q.has('src') || q.has('fcm') || q.has('accept')){
-      q.delete('src'); q.delete('fcm'); q.delete('accept');
+    if(q.get('share')) sessionStorage.setItem('mchat_share', q.get('share').slice(0, 2000));
+    if(q.has('src') || q.has('fcm') || q.has('accept') || q.has('share')){
+      q.delete('src'); q.delete('fcm'); q.delete('accept'); q.delete('share');
       const qs = q.toString();
       history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
     }
@@ -7733,6 +7734,37 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
     });
   }
   renderChatList();
+})();
+</script>
+<script id="v21-share-in">
+(function(){
+  const text = sessionStorage.getItem('mchat_share');
+  if(!text) return;
+  const tr = (ru, uz) => (localStorage.getItem('mchat_lang') || 'ru') === 'uz' ? uz : ru;
+  const el = (tag, cls, t) => { const x = document.createElement(tag); if(cls) x.className = cls; if(t) x.textContent = t; return x; };
+  let tries = 0;
+  const wait = setInterval(() => {
+    if(!myUid() || !getDb()){ if(++tries > 120) clearInterval(wait); return; }
+    clearInterval(wait);
+    const o = el('div', 'del-ov'), box = el('div', 'del-box');
+    box.style.cssText = 'max-height:80vh;overflow-y:auto';
+    box.appendChild(el('h3', '', tr('Отправить в чат', 'Chatga yuborish')));
+    const p = el('p', '', text); p.style.wordBreak = 'break-all'; box.appendChild(p);
+    const done = () => { sessionStorage.removeItem('mchat_share'); o.remove(); };
+    if(!chats.length) box.appendChild(el('p', '', tr('Чатов пока нет', 'Hozircha chat yo\u2018q')));
+    let busy = false;
+    chats.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(c => {
+      const b = el('button', '', c.name);
+      b.onclick = async () => {
+        if(busy) return; busy = true;
+        if(await sendToFirestore(c, { type: 'text', text: text })){ done(); openChat(c.id); }
+        else busy = false;
+      };
+      box.appendChild(b);
+    });
+    const no = el('button', 'del-yes', tr('Отмена', 'Bekor qilish')); no.onclick = done; box.appendChild(no);
+    o.appendChild(box); document.body.appendChild(o);
+  }, 500);
 })();
 </script>
 </body>
