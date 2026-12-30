@@ -1239,8 +1239,7 @@ img,video,a{-webkit-touch-callout:none;} img{-webkit-user-drag:none;}
           <div class="brand-name">M-CHAT</div>
         </div>
         <div class="header-icons">
-          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
-          <div class="icon-btn"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></div>
+          <button id="ham-btn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="width:28px;height:28px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         </div>
       </div>
       <div class="tabs">
@@ -7364,7 +7363,6 @@ html.apk #call-overlay.incoming{ visibility:hidden; animation:mcShow 0s linear 8
 (function(){
   const tr = (ru, uz) => { let r = false; try{ r = curLang() === 'ru'; }catch(e){} return r ? ru : uz; };
   const icons = document.querySelector('#screen-chats .header-icons'); if(!icons) return;
-  icons.innerHTML = '<button id="ham-btn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="width:28px;height:28px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>';
   const dark = v => { document.documentElement.classList.toggle('dark', v); localStorage.setItem('mchat_dark', v ? '1' : ''); };
   dark(localStorage.getItem('mchat_dark') === '1');
   const hash = async v => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mchat:' + v)))].map(x => x.toString(16).padStart(2, '0')).join('');
