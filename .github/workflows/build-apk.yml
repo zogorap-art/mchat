@@ -137,6 +137,9 @@ jobs:
                       <meta-data
                           android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
                           android:resource="@color/brand" />
+                      <meta-data
+                          android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+                          android:resource="@color/nav_bg" />
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -1165,6 +1168,7 @@ jobs:
               <color name="brand">#0B7A3D</color>
               <color name="icon_bg">#FEFEFE</color>
               <color name="call_bg">#1C1C1E</color>
+              <color name="nav_bg">#101413</color>
           </resources>
           MCHAT_EOF_7
           cat > 'android/app/src/main/res/values/styles.xml' <<'MCHAT_EOF_8'
