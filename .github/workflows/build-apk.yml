@@ -140,6 +140,11 @@ jobs:
                       <meta-data
                           android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
                           android:resource="@color/nav_bg" />
+                      <intent-filter android:label="M-CHAT">
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/plain" />
+                      </intent-filter>
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -976,12 +981,22 @@ jobs:
                   if (getIntent() != null && getIntent().getBooleanExtra("accept", false)) {
                       b.appendQueryParameter("accept", "1");
                   }
+                  if (getIntent() != null && android.content.Intent.ACTION_SEND.equals(getIntent().getAction())) {
+                      CharSequence shared = getIntent().getCharSequenceExtra(android.content.Intent.EXTRA_TEXT);
+                      if (shared != null) {
+                          String t = shared.toString();
+                          b.appendQueryParameter("share", t.length() > 2000 ? t.substring(0, 2000) : t);
+                      }
+                  }
                   return b.build();
               }
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  if (isFinishing()) {
+                      return;
+                  }
                   proceed();
               }
 
