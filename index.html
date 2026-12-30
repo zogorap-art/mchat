@@ -1636,7 +1636,9 @@ function chatWhen(c){
   const day = days === 0 ? (ru ? 'Сегодня' : 'Bugun') : days === 1 ? (ru ? 'Вчера' : 'Kecha') : p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear();
   return day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
+function mchatMap(k){ try{ return JSON.parse(localStorage.getItem(k) || '{}') || {}; }catch(e){ return {}; } }
 function renderChatList(){
+  const al = mchatMap('mchat_alias'); chats.forEach(c => { if(al[c.peerUid]) c.name = al[c.peerUid]; });
   const list = document.getElementById('chat-list');
   list.innerHTML = pushBannerHtml() + (chats.length ? '' : '<div class="nc-note" style="padding:28px 24px;text-align:center;">Hozircha suhbat yo\'q. Pastdagi yangi suhbat tugmasi orqali do\'stingizni telefon raqami bilan toping.</div>') + chats.slice().sort((a,b)=>(b.ts||0)-(a.ts||0)).map(c => `
     <div class="chat-item" data-id="${c.id}">
@@ -3775,7 +3777,7 @@ async function searchByPhone(){
   const cands = phoneCandidates(document.getElementById('ac-phone').value);
   if(!cands.length){ acNote("Raqamni to'liq kiriting, masalan +998 90 123 45 67"); return; }
   const db = getDb();
-  if(!db || !myUid()){ acNote("Qidirish uchun Google bilan kirgan va internetga ulangan bo'lishingiz kerak. Pastdagi «Server holatini tekshirish» ni bosing."); return; }
+  if(!db || !myUid()){ acNote("Qidirish uchun Google bilan kirgan va internetga ulangan bo'lishingiz kerak."); return; }
   acNote("Qidirilmoqda...");
   try{
     let uid = null;
@@ -3783,7 +3785,7 @@ async function searchByPhone(){
       const ph = await db.collection('phones').doc(key).get();
       if(ph.exists){ uid = ph.data().uid; break; }
     }
-    if(!uid){ acNote("Bu raqam M-CHAT'da topilmadi. Odatda sabab: do'stingiz raqamini hali kiritmagan. U ilovani oxirgi versiyaga yangilab, Sozlamalar → Akkaunt bo'limida raqamini «Saqlash» bosishi kerak. Pastdagi «Server holatini tekshirish» ham yordam beradi."); return; }
+    if(!uid){ acNote("Bu raqam topilmadi."); return; }
     if(uid === myUid()){ acNote("Bu sizning raqamingiz."); return; }
     const us = await db.collection('users').doc(uid).get();
     if(!us.exists){ acNote("Foydalanuvchi profili topilmadi."); return; }
@@ -3855,7 +3857,7 @@ document.getElementById('pp-save').addEventListener('click', ()=>{
   syncMyPhone(phone).then(r=>{
     showToast(r === 'ok' ? "Raqamingiz saqlandi, endi sizni topishlari mumkin"
       : (r === 'denied' ? "Raqam band yoki server qoidalari sozlanmagan"
-      : "Raqamni serverga yuborib bo'lmadi. «Yangi kontakt» → «Server holatini tekshirish»"));
+      : "Raqamni serverga yuborib bo'lmadi."));
   });
 });
 document.getElementById('pp-later').addEventListener('click', ()=>{ document.getElementById('phone-prompt').style.display = 'none'; });
@@ -4785,10 +4787,11 @@ function rebuildFromStore(){
   const cutoff = Date.now() - MSG_TTL;
   const byPeer = {};
   const expired = [];
+  const gone = mchatMap('mchat_removed');
   msgStore.forEach(m=>{
     if(!m.createdAt || m.createdAt < cutoff){ expired.push(m.id); if(typeof m.mid === 'string' && MID_OK.test(m.mid) && getDb()){ if(m.type === 'image') getDb().collection('media').doc(m.mid).delete().catch(()=>{}); else if(m.type === 'video'){ for(let i = 0; i < 12; i++) getDb().collection('media').doc(m.mid + '-' + i).delete().catch(()=>{}); } } return; }
     const p = (m.from === uid) ? m.to : m.from;
-    if(typeof p !== 'string') return;
+    if(typeof p !== 'string' || m.createdAt <= (gone[p] || 0)) return;
     (byPeer[p] = byPeer[p] || []).push(m);
   });
   if(expired.length){
@@ -7648,6 +7651,84 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
     };
     document.body.appendChild(o);
   });
+})();
+</script>
+<style id="v19-style">
+#ac-diag-btn, #ac-diag-btn + .detail-desc{ display:none !important; }
+#chat-list .chat-item{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.hold-ov{ position:fixed; inset:0; z-index:100000; background:rgba(0,0,0,.35); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); }
+.hold-box{ position:absolute; right:18px; width:min(270px,calc(100% - 36px)); box-sizing:border-box; padding:8px; border-radius:22px; background:rgba(40,48,45,.62); border:1px solid rgba(255,255,255,.22); -webkit-backdrop-filter:blur(22px); backdrop-filter:blur(22px); box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.hold-box button{ display:block; width:100%; margin:4px 0; padding:13px 14px; text-align:left; border-radius:14px; font-size:16px; font-weight:600; color:#fff; border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.1); cursor:pointer; }
+.hold-box button.red{ background:rgba(220,38,38,.7); }
+.del-box input{ width:100%; box-sizing:border-box; padding:13px; margin-bottom:6px; border-radius:14px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; font-size:16px; text-align:center; }
+.del-box .ok{ background:rgba(22,163,74,.85); }
+</style>
+<script id="v19-hold-menu">
+(function(){
+  const list = document.getElementById('chat-list');
+  const tr = (ru, uz) => (localStorage.getItem('mchat_lang') || 'ru') === 'uz' ? uz : ru;
+  const put = (k, uid, v) => { const m = mchatMap(k); m[uid] = v; localStorage.setItem(k, JSON.stringify(m)); };
+  const el = (tag, cls, text) => { const x = document.createElement(tag); if(cls) x.className = cls; if(text) x.textContent = text; return x; };
+  let timer = 0, x0 = 0, y0 = 0, held = 0;
+  const stop = () => clearTimeout(timer);
+  list.addEventListener('pointerdown', e => {
+    stop(); held = 0;
+    const item = e.target.closest('.chat-item'); if(!item) return;
+    x0 = e.clientX; y0 = e.clientY;
+    const id = Number(item.dataset.id), r = item.getBoundingClientRect();
+    timer = setTimeout(() => { const c = chats.find(x => x.id === id); if(!c) return; held = Date.now(); if(navigator.vibrate) navigator.vibrate(25); menu(c, r); }, 500);
+  });
+  list.addEventListener('pointermove', e => { if(Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  ['pointerup','pointercancel','pointerleave'].forEach(n => list.addEventListener(n, stop));
+  list.addEventListener('scroll', stop, true);
+  /* bosib turgandan keyin chat ochilib ketmasin */
+  list.addEventListener('click', e => { if(held){ held = 0; e.stopPropagation(); e.preventDefault(); } }, true);
+
+  function menu(c, r){
+    const o = el('div', 'hold-ov'), box = el('div', 'hold-box');
+    const add = (text, fn, cls) => { const b = el('button', cls, text); b.onclick = () => { o.remove(); fn(c); }; box.appendChild(b); };
+    add('💾  ' + tr('Сохранить контакт', 'Kontaktni saqlash'), save);
+    add('📤  ' + tr('Поделиться', 'Ulashish'), share);
+    add('🗑  ' + tr('Удалить профиль', 'Profilni o\u2018chirish'), remove, 'red');
+    o.appendChild(box); document.body.appendChild(o);
+    box.style.top = Math.max(12, Math.min(r.bottom + 8, innerHeight - box.offsetHeight - 12)) + 'px';
+    o.onclick = e => { if(e.target === o) o.remove(); };
+  }
+  function dialog(title, value, okText, okCls, fn){
+    const o = el('div', 'del-ov'), box = el('div', 'del-box');
+    box.appendChild(el('h3', '', title));
+    let input = null;
+    if(value !== null){ input = el('input'); input.value = value; input.maxLength = 60; box.appendChild(input); }
+    const ok = el('button', okCls, okText), no = el('button', '', tr('Отмена', 'Bekor qilish'));
+    ok.onclick = () => { const v = input ? input.value.trim() : ''; if(input && !v) return; o.remove(); fn(v); };
+    no.onclick = () => o.remove();
+    box.append(ok, no); o.appendChild(box); document.body.appendChild(o);
+  }
+  function save(c){
+    dialog(tr('Имя контакта', 'Kontakt ismi'), c.name, tr('Сохранить', 'Saqlash'), 'ok', name => {
+      put('mchat_alias', c.peerUid, name);
+      const chat = chats.find(x => x.peerUid === c.peerUid); if(chat) chat.name = name;
+      let k = contacts.find(x => x.uid === c.peerUid);
+      if(!k){ k = { uid: c.peerUid, photo: c.avatar || '' }; contacts.push(k); }
+      k.name = name;
+      saveContacts(); renderChatList(); saveChats(); showToast(tr('Контакт сохранён', 'Kontakt saqlandi'));
+    });
+  }
+  async function share(c){
+    const hit = dirUsers.find(x => x.uid === c.peerUid);
+    const text = c.name + (hit ? '\n+' + String(hit.n).replace(/^\+/, '') : '') + '\nM-CHAT: ' + location.origin + location.pathname.replace(/index\.html$/, '');
+    try{ if(navigator.share) await navigator.share({ text: text }); else { await navigator.clipboard.writeText(text); showToast(tr('Скопировано', 'Nusxa olindi')); } }catch(e){}
+  }
+  function remove(c){
+    dialog(tr('Удалить «' + c.name + '» из списка?', '«' + c.name + '» ro\u2018yxatdan o\u2018chirilsinmi?'), null, tr('Удалить', 'O\u2018chirish'), 'del-yes', () => {
+      put('mchat_removed', c.peerUid, Date.now());
+      const al = mchatMap('mchat_alias'); delete al[c.peerUid]; localStorage.setItem('mchat_alias', JSON.stringify(al));
+      chats = chats.filter(x => x.peerUid !== c.peerUid);
+      contacts = contacts.filter(x => x.uid !== c.peerUid);
+      saveContacts(); saveChats(); renderChatList();
+    });
+  }
+  renderChatList();
 })();
 </script>
 </body>
