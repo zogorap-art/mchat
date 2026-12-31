@@ -1,6 +1,6 @@
 # M-CHAT Android ilovasini (APK) GitHub'da avtomatik yig'adi.
 # Joylashuvi: .github/workflows/build-apk.yml
-name: M-CHAT APK 2.1
+name: M-CHAT APK 2.2
 
 on:
   workflow_dispatch:
@@ -39,8 +39,8 @@ jobs:
                   applicationId 'uz.mchat.app'
                   minSdk 24
                   targetSdk 34
-                  versionCode 3
-                  versionName '2.1'
+                  versionCode 4
+                  versionName '2.2'
               }
 
               signingConfigs {
@@ -745,8 +745,12 @@ jobs:
                   }
                   createChannels(this);
                   if ("call".equals(kind)) {
+                      if (System.currentTimeMillis() - getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).getLong("acceptedAt", 0L) < 40000L) {
+                          return;
+                      }
                       showCall(title, "1".equals(d.get("video")), d.get("photoUrl"));
                   } else if ("callend".equals(kind)) {
+                      getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit().remove("acceptedAt").apply();
                       endCall(title);
                   } else {
                       String fromId = d.get("fromUid");
@@ -1026,6 +1030,13 @@ jobs:
                   super.onCreate(savedInstanceState);
                   if (isFinishing()) {
                       return;
+                  }
+                  if (savedInstanceState == null && getIntent() != null && getIntent().getBooleanExtra("accept", false)) {
+                      getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong("acceptedAt", System.currentTimeMillis()).apply();
+                      NotificationManager calls = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (calls != null) {
+                          calls.cancel(MChatMessagingService.ID_CALL);
+                      }
                   }
                   proceed();
               }
