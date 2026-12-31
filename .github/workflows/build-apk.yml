@@ -1,6 +1,6 @@
 # M-CHAT Android ilovasini (APK) GitHub'da avtomatik yig'adi.
 # Joylashuvi: .github/workflows/build-apk.yml
-name: Build Android APK
+name: M-CHAT APK 2.1
 
 on:
   workflow_dispatch:
@@ -39,8 +39,8 @@ jobs:
                   applicationId 'uz.mchat.app'
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 3
+                  versionName '2.1'
               }
 
               signingConfigs {
@@ -140,11 +140,6 @@ jobs:
                       <meta-data
                           android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
                           android:resource="@color/nav_bg" />
-                      <intent-filter android:label="M-CHAT">
-                          <action android:name="android.intent.action.SEND" />
-                          <category android:name="android.intent.category.DEFAULT" />
-                          <data android:mimeType="text/plain" />
-                      </intent-filter>
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -154,6 +149,20 @@ jobs:
                           <category android:name="android.intent.category.DEFAULT" />
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="https" android:host="zogorap-art.github.io" android:pathPrefix="/mchat" />
+                      </intent-filter>
+                  </activity>
+
+                  <activity
+                      android:name=".ShareActivity"
+                      android:exported="true"
+                      android:label="M-CHAT"
+                      android:excludeFromRecents="true"
+                      android:noHistory="true"
+                      android:theme="@android:style/Theme.NoDisplay">
+                      <intent-filter>
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/plain" />
                       </intent-filter>
                   </activity>
 
@@ -930,6 +939,30 @@ jobs:
               }
           }
           MCHAT_EOF_4
+          cat > 'android/app/src/main/java/uz/mchat/app/ShareActivity.java' <<'MCHAT_EOF_SH'
+          package uz.mchat.app;
+
+          import android.app.Activity;
+          import android.content.Intent;
+          import android.os.Bundle;
+
+          /** Boshqa ilovadan ulashilgan matnni qabul qiladi va M-CHAT'ni bitta oynada ochadi. */
+          public class ShareActivity extends Activity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  CharSequence shared = getIntent() == null ? null : getIntent().getCharSequenceExtra(Intent.EXTRA_TEXT);
+                  Intent open = new Intent(this, MainActivity.class);
+                  open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                  if (shared != null) {
+                      String t = shared.toString();
+                      open.putExtra("share", t.length() > 2000 ? t.substring(0, 2000) : t);
+                  }
+                  startActivity(open);
+                  finish();
+              }
+          }
+          MCHAT_EOF_SH
           cat > 'android/app/src/main/java/uz/mchat/app/MainActivity.java' <<'MCHAT_EOF_5'
           package uz.mchat.app;
 
@@ -981,12 +1014,9 @@ jobs:
                   if (getIntent() != null && getIntent().getBooleanExtra("accept", false)) {
                       b.appendQueryParameter("accept", "1");
                   }
-                  if (getIntent() != null && android.content.Intent.ACTION_SEND.equals(getIntent().getAction())) {
-                      CharSequence shared = getIntent().getCharSequenceExtra(android.content.Intent.EXTRA_TEXT);
-                      if (shared != null) {
-                          String t = shared.toString();
-                          b.appendQueryParameter("share", t.length() > 2000 ? t.substring(0, 2000) : t);
-                      }
+                  String shared = getIntent() == null ? null : getIntent().getStringExtra("share");
+                  if (shared != null) {
+                      b.appendQueryParameter("share", shared);
                   }
                   return b.build();
               }
