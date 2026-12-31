@@ -2161,9 +2161,7 @@ let callSpeakerOn = true;
 //   MY_TURN = { urls: ['turn:xxx.metered.live:80', 'turns:xxx.metered.live:443?transport=tcp'], username: '...', credential: '...' }
 const MY_TURN = null;
 const ICE_SERVERS = [
-  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-  { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp', 'turns:openrelay.metered.ca:443?transport=tcp'],
-    username: 'openrelayproject', credential: 'openrelayproject' }
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }
 ];
 if(MY_TURN) ICE_SERVERS.unshift(MY_TURN);
 
@@ -2587,7 +2585,7 @@ async function startOutgoingCall(peer, isVideo){
   showCallUi(peer.name, peer.avatar, isVideo, false);
   setCallStatus("Qo'ng'iroq qilinmoqda...");
   notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');   // signal darhol ketadi (kamera/hujjat tayyorlanishini kutmaydi)
-  if(!turnLoaded) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 1200))]);
+  if(!remoteTurn) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 5000))]);
   else if(Date.now() - turnFetchedAt > 30 * 60 * 1000) loadTurnConfig();
   try{
     await getLocalMedia(isVideo);
@@ -2709,7 +2707,7 @@ async function acceptCall(){
   }
   if(callState !== st){ stopCallMedia(); return; }
   updateCallButtons();
-  if(!turnLoaded) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 1200))]);
+  if(!remoteTurn) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 5000))]);
   else if(Date.now() - turnFetchedAt > 30 * 60 * 1000) loadTurnConfig();
   if(callState !== st){ stopCallMedia(); return; }
   try{
