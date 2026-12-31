@@ -2384,7 +2384,7 @@ function createPeer(){
     if(pc !== p) return;
     const st = p.connectionState;
     if(st === 'connected') onCallConnected();
-    else if(st === 'failed') endCall(true, "Ulanish uzildi (internet yoki tarmoq muammosi)", 'ended');
+    else if(st === 'failed') failCall();
     else if(st === 'disconnected'){
       setCallStatus('Aloqa zaif...');
       setTimeout(()=>{ if(pc === p && p.connectionState === 'disconnected') endCall(true, 'Aloqa uzildi', 'ended'); }, 8000);
@@ -2470,12 +2470,17 @@ function updateCallDebug(){
   if(!pc){ el.textContent = ''; return; }
   el.textContent = 'Tarmoq: ' + pc.iceConnectionState + ' · host ' + iceCount.host + ' · stun ' + iceCount.srflx + ' · relay ' + iceCount.relay + (remoteTurn ? ' · TURN ✓' : ' · TURN yo\'q') + (turnErr ? ' (' + turnErr + ')' : '') + (lastIceErr && !iceCount.relay ? ' · xato ' + lastIceErr : '');
 }
+function failCall(){
+  const why = !remoteTurn ? 'TURN sozlanmagan (config/turn yo\u2018q yoki o\u2018qilmadi)' : !iceCount.relay ? 'TURN javob bermadi: manzil, login yoki parol xato ' + lastIceErr : 'TURN ishladi (relay ' + iceCount.relay + '), lekin narigi telefon ulanmadi';
+  endCall(true, null, 'ended');
+  setTimeout(() => alert('Ulanmadi: ' + why), 300);
+}
 function armConnectTimeout(st){
   clearTimeout(connectTimeoutId);
   connectTimeoutId = setTimeout(()=>{
     if(callState === st && !st.connected){
-      endCall(true, "Ulanib bo'lmadi: tarmoq (TURN server) muammosi. Boshqa internet (Wi-Fi/4G) bilan urinib ko'ring.", 'ended');
-    }
+      failCall();
+      }
   }, 25000);
 }
 
@@ -2695,7 +2700,7 @@ async function acceptCall(){
   clearTimeout(ringTimeoutId);
   const ref = st.ref, uid = myUid();
   cEl('call-overlay').classList.remove('incoming');
-  setCallStatus('Ulanmoqda...');
+  setCallStatus('1/4: mikrofon...');
   armConnectTimeout(st);
   try{
     await getLocalMedia(st.video);
@@ -2707,6 +2712,7 @@ async function acceptCall(){
   }
   if(callState !== st){ stopCallMedia(); return; }
   updateCallButtons();
+  setCallStatus('2/4: server...');
   if(!remoteTurn) await Promise.race([loadTurnConfig(), new Promise(r => setTimeout(r, 5000))]);
   else if(Date.now() - turnFetchedAt > 30 * 60 * 1000) loadTurnConfig();
   if(callState !== st){ stopCallMedia(); return; }
@@ -2720,15 +2726,17 @@ async function acceptCall(){
       ref.collection('candidates').add({ from: uid, c: JSON.stringify(e.candidate) }).catch(()=>{});
     };
     callUnsubs.push(watchCandidates(ref, uid));
+    setCallStatus('3/4: javob tayyorlanmoqda...');
     await pc.setRemoteDescription(new RTCSessionDescription(st.offer));
     flushIce();
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await ref.update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'accepted' });
+    if(callState === st && !st.connected) setCallStatus('4/4: javob yuborildi, ulanmoqda...');
     localStorage.removeItem('mchat_auto_accept');
   }catch(e){
     localStorage.removeItem('mchat_auto_accept');
-    endCall(true, "Qo'ng'iroqni ulab bo'lmadi", 'ended');
+    endCall(true, "Qo'ng'iroqni ulab bo'lmadi: " + String(e && (e.code || e.name || e.message) || e).slice(0, 80), 'ended');
   }
 }
 
@@ -2750,7 +2758,7 @@ function startCallListener(){
         if(age > 120000 && !(callState && callState.id === ch.doc.id)) scheduleCallCleanup(ch.doc.ref);
         return;
       }
-      if(d.calleeUid !== uid || d.status !== 'ringing' || age > 60000) return;
+      if(d.calleeUid !== uid || d.status !== 'ringing' || age > 600000 || age < -600000) return;
       if(callState && callState.id === ch.doc.id) return;
       if(callBusy){ ch.doc.ref.update({ status: 'declined' }).catch(()=>{}); return; }
       onIncomingCall(ch.doc);
@@ -7876,5 +7884,13 @@ document.getElementById('messages').addEventListener('click', e => {
 #chat-list .chat-item.picked{ border-color:#22c55e !important; }
 #chat-list .chat-item.picked::after{ content:'\2713'; position:absolute; right:12px; bottom:10px; width:26px; height:26px; border-radius:50%; background:#22c55e; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
 </style>
+<script id="v27-call-check">
+(function(){
+  if(Number(localStorage.getItem('mchat_auto_accept') || 0) <= Date.now()) return;
+  setTimeout(() => {
+    if(!callState) showToast(callListenUnsub ? 'Javob berildi, lekin faol qo\u2018ng\u2018iroq topilmadi' : 'Javob berildi, lekin serverga ulanilmadi');
+  }, 20000);
+})();
+</script>
 </body>
 </html>
