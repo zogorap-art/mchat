@@ -1,6 +1,6 @@
 # M-CHAT Android ilovasini (APK) GitHub'da avtomatik yig'adi.
 # Joylashuvi: .github/workflows/build-apk.yml
-name: Build Android APK
+name: M-CHAT APK 2.0
 
 on:
   workflow_dispatch:
@@ -39,8 +39,8 @@ jobs:
                   applicationId 'uz.mchat.app'
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName '1.0'
+                  versionCode 2
+                  versionName '2.0'
               }
 
               signingConfigs {
@@ -90,6 +90,20 @@ jobs:
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
               <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.READ_CONTACTS" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+              <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
               <application
                   android:allowBackup="true"
@@ -123,6 +137,14 @@ jobs:
                       <meta-data
                           android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR"
                           android:resource="@color/brand" />
+                      <meta-data
+                          android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR"
+                          android:resource="@color/nav_bg" />
+                      <intent-filter android:label="M-CHAT">
+                          <action android:name="android.intent.action.SEND" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <data android:mimeType="text/plain" />
+                      </intent-filter>
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -933,6 +955,7 @@ jobs:
 
               static final String PREFS = "mchat";
               private static final int REQ_NOTIF = 77;
+              private static final int REQ_ALL = 78;
 
               private final Handler handler = new Handler(Looper.getMainLooper());
               private boolean notifAsked = false;
@@ -958,12 +981,22 @@ jobs:
                   if (getIntent() != null && getIntent().getBooleanExtra("accept", false)) {
                       b.appendQueryParameter("accept", "1");
                   }
+                  if (getIntent() != null && android.content.Intent.ACTION_SEND.equals(getIntent().getAction())) {
+                      CharSequence shared = getIntent().getCharSequenceExtra(android.content.Intent.EXTRA_TEXT);
+                      if (shared != null) {
+                          String t = shared.toString();
+                          b.appendQueryParameter("share", t.length() > 2000 ? t.substring(0, 2000) : t);
+                      }
+                  }
                   return b.build();
               }
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  if (isFinishing()) {
+                      return;
+                  }
                   proceed();
               }
 
@@ -997,6 +1030,30 @@ jobs:
                       return;
                   }
                   SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                  if (Build.VERSION.SDK_INT >= 23 && !sp.getBoolean("permAsked", false)) {
+                      sp.edit().putBoolean("permAsked", true).apply();
+                      java.util.List<String> list = new java.util.ArrayList<>();
+                      list.add(Manifest.permission.CAMERA);
+                      list.add(Manifest.permission.READ_CONTACTS);
+                      list.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                      list.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                      list.add(Manifest.permission.RECORD_AUDIO);
+                      if (Build.VERSION.SDK_INT >= 33) {
+                          list.add(Manifest.permission.READ_MEDIA_AUDIO);
+                          list.add(Manifest.permission.READ_MEDIA_IMAGES);
+                          list.add(Manifest.permission.READ_MEDIA_VIDEO);
+                          if (Build.VERSION.SDK_INT >= 34) {
+                              list.add(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
+                          }
+                      } else {
+                          list.add(Manifest.permission.READ_EXTERNAL_STORAGE);
+                      }
+                      if (Build.VERSION.SDK_INT >= 31) {
+                          list.add(Manifest.permission.BLUETOOTH_CONNECT);
+                      }
+                      requestPermissions(list.toArray(new String[0]), REQ_ALL);
+                      return;
+                  }
                   if (Build.VERSION.SDK_INT >= 34) {
                       NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
                       if (nm != null && !nm.canUseFullScreenIntent() && !sp.getBoolean("fsiAsked", false)) {
@@ -1041,7 +1098,7 @@ jobs:
               @Override
               public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-                  if (requestCode == REQ_NOTIF) {
+                  if (requestCode == REQ_NOTIF || requestCode == REQ_ALL) {
                       proceed();
                   }
               }
@@ -1126,6 +1183,7 @@ jobs:
               <color name="brand">#0B7A3D</color>
               <color name="icon_bg">#FEFEFE</color>
               <color name="call_bg">#1C1C1E</color>
+              <color name="nav_bg">#101413</color>
           </resources>
           MCHAT_EOF_7
           cat > 'android/app/src/main/res/values/styles.xml' <<'MCHAT_EOF_8'
