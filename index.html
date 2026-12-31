@@ -1855,7 +1855,10 @@ function videoHtml(u){
   let m = u.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|watch\?(?:[^#]*&)?v=|live\/)|youtu\.be\/)([\w-]{11})/i);
   if(m) return `<div class="link-video ${/\/shorts\//i.test(u) ? 'tall' : ''}" data-yt="${m[1]}"><img src="https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg" alt="" loading="lazy"><b></b></div>`;
   m = u.match(/^https?:\/\/(?:www\.)?instagram\.com\/(reels?|p|tv)\/([\w-]+)/i);
-  if(m) return `<div class="link-video tall"><iframe src="https://www.instagram.com/${m[1].toLowerCase() === 'p' ? 'p' : 'reel'}/${m[2]}/embed/" loading="lazy" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+  if(m){
+    const kind = m[1].toLowerCase() === 'p' ? 'p' : 'reel';
+    return `<a class="link-video ig ${kind}" href="https://www.instagram.com/${kind}/${m[2]}/" target="_blank" rel="noopener noreferrer"><iframe src="https://www.instagram.com/${kind}/${m[2]}/embed/" loading="lazy" scrolling="no" tabindex="-1"></iframe><b></b></a>`;
+  }
   return '';
 }
 function linkHtml(text){
@@ -7696,6 +7699,7 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
   const stop = () => clearTimeout(timer);
   list.addEventListener('pointerdown', e => {
     stop(); held = 0;
+    if(document.body.classList.contains('sharing')) return;
     const item = e.target.closest('.chat-item'); if(!item) return;
     x0 = e.clientX; y0 = e.clientY;
     const id = Number(item.dataset.id), r = item.getBoundingClientRect();
@@ -7760,56 +7764,81 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
   if(!text) return;
   const tr = (ru, uz) => (localStorage.getItem('mchat_lang') || 'ru') === 'uz' ? uz : ru;
   const el = (tag, cls, t) => { const x = document.createElement(tag); if(cls) x.className = cls; if(t) x.textContent = t; return x; };
-  let tries = 0;
+  const list = document.getElementById('chat-list'), fab = document.getElementById('fab-new');
+  const MAX = 6, picked = new Set();
+  let tries = 0, busy = false, bar = null, plus = '', obs = null;
+
+  const chosen = () => chats.filter(c => picked.has(c.peerUid));
+  function paint(){
+    list.querySelectorAll('.chat-item').forEach(it => {
+      const c = chats.find(x => x.id === Number(it.dataset.id));
+      it.classList.toggle('picked', !!c && picked.has(c.peerUid));
+    });
+    bar.firstChild.textContent = tr('Выберите чаты', 'Chatlarni belgilang') + ' (' + picked.size + '/' + MAX + ')';
+    const ready = picked.size > 0;
+    if(fab.classList.contains('send') !== ready){
+      fab.classList.toggle('send', ready);
+      fab.innerHTML = ready ? '<svg viewBox="0 0 24 24" fill="#fff" style="width:28px;height:28px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>' : plus;
+    }
+  }
+  function stop(){
+    sessionStorage.removeItem('mchat_share');
+    document.body.classList.remove('sharing'); obs.disconnect(); bar.remove(); picked.clear();
+    list.removeEventListener('click', pick, true); document.removeEventListener('click', onFab, true);
+    list.querySelectorAll('.picked').forEach(x => x.classList.remove('picked'));
+    fab.classList.remove('send'); fab.innerHTML = plus;
+  }
+  function pick(e){
+    const it = e.target.closest('.chat-item'); if(!it) return;
+    e.stopPropagation(); e.preventDefault();
+    const c = chats.find(x => x.id === Number(it.dataset.id)); if(!c || busy) return;
+    if(picked.has(c.peerUid)) picked.delete(c.peerUid);
+    else if(picked.size >= MAX){ showToast(tr('Можно выбрать не больше 6 чатов', 'Ko\u2018pi bilan 6 ta chat tanlanadi')); return; }
+    else picked.add(c.peerUid);
+    paint();
+  }
+  function onFab(e){
+    if(!e.target.closest('#fab-new')) return;
+    e.stopPropagation(); e.preventDefault();
+    if(!picked.size){ showToast(tr('Сначала выберите чат', 'Avval chatni belgilang')); return; }
+    confirmSend();
+  }
+  function confirmSend(){
+    const o = el('div', 'del-ov'), box = el('div', 'del-box');
+    box.appendChild(el('h3', '', tr('Отправить в чат', 'Chatga yuborish')));
+    const link = el('p', '', text); link.style.wordBreak = 'break-all';
+    box.append(link, el('p', '', chosen().map(c => c.name).join(', ')));
+    const ok = el('button', 'ok', tr('Отправить', 'Yuborish') + ' (' + picked.size + ')');
+    const no = el('button', 'del-yes', tr('Отмена', 'Bekor qilish'));
+    ok.style.background = 'rgba(22,163,74,.9)';
+    no.onclick = () => o.remove();
+    ok.onclick = async () => {
+      if(busy) return; busy = true; ok.disabled = no.disabled = true; ok.textContent = tr('Отправка...', 'Yuborilmoqda...');
+      const total = picked.size; let last = null;
+      for(const c of chosen()){
+        if(await sendToFirestore(c, { type: 'text', text: text })){ picked.delete(c.peerUid); last = c; }
+      }
+      busy = false; o.remove();
+      /* yuborilmaganlari belgilangan holda qoladi */
+      if(picked.size){ paint(); showToast(tr('Отправлено не во все чаты', 'Ba\u2019zi chatlarga yuborilmadi')); return; }
+      stop();
+      if(total === 1 && last) openChat(last.id); else showToast(tr('Отправлено', 'Yuborildi'));
+    };
+    box.append(ok, no); o.appendChild(box); document.body.appendChild(o);
+  }
+
   const wait = setInterval(() => {
     if(!myUid() || !getDb()){ if(++tries > 120) clearInterval(wait); return; }
     clearInterval(wait);
-    const o = el('div', 'del-ov'), box = el('div', 'del-box');
-    box.style.cssText = 'max-height:80vh;overflow-y:auto';
-    box.appendChild(el('h3', '', tr('Отправить в чат', 'Chatga yuborish')));
-    const p = el('p', '', text); p.style.wordBreak = 'break-all'; box.appendChild(p);
-    const done = () => { sessionStorage.removeItem('mchat_share'); o.remove(); };
-    if(!chats.length) box.appendChild(el('p', '', tr('Чатов пока нет', 'Hozircha chat yo\u2018q')));
-    const MAX = 6, picked = new Map();
-    let busy = false;
-    const send = el('button', 'ok'), no = el('button', 'del-yes', tr('Отмена', 'Bekor qilish'));
-    send.style.background = 'rgba(22,163,74,.9)';
-    const paint = () => {
-      send.disabled = busy || !picked.size;
-      send.textContent = busy ? tr('Отправка...', 'Yuborilmoqda...') : tr('Отправить', 'Yuborish') + (picked.size ? ' (' + picked.size + ')' : '');
-    };
-    chats.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(c => {
-      const row = el('button', '');
-      const mark = on => { row.textContent = (on ? '\u2713  ' : '\u25CB  ') + c.name; row.style.background = on ? 'rgba(22,163,74,.45)' : ''; };
-      mark(false);
-      row.style.textAlign = 'left'; row.style.paddingLeft = '18px';
-      row.onclick = () => {
-        if(busy) return;
-        if(picked.has(c.peerUid)){ picked.delete(c.peerUid); mark(false); row._off = null; }
-        else if(picked.size >= MAX){ showToast(tr('Можно выбрать не больше 6 чатов', 'Ko\u2018pi bilan 6 ta chat tanlanadi')); return; }
-        else { picked.set(c.peerUid, { c: c, row: row }); mark(true); }
-        paint();
-      };
-      box.appendChild(row);
-    });
-    send.onclick = async () => {
-      if(busy || !picked.size) return;
-      busy = true; no.disabled = true; paint();
-      const total = picked.size;
-      let last = null;
-      for(const [uid, x] of Array.from(picked)){
-        /* yuborilgani ro'yxatdan chiqadi, qayta bosilsa ikki marta ketmaydi */
-        if(await sendToFirestore(x.c, { type: 'text', text: text })){ picked.delete(uid); x.row.remove(); last = x.c; }
-      }
-      busy = false; no.disabled = false;
-      if(picked.size){ paint(); showToast(tr('Отправлено не во все чаты', 'Ba\u2019zi chatlarga yuborilmadi')); return; }
-      done();
-      if(total === 1 && last) openChat(last.id); else showToast(tr('Отправлено', 'Yuborildi'));
-    };
-    no.onclick = done; paint();
-    if(chats.length) box.appendChild(send);
-    box.appendChild(no);
-    o.appendChild(box); document.body.appendChild(o);
+    plus = fab.innerHTML;
+    bar = el('div', 'share-bar'); bar.append(el('span'), el('button', '', '\u2715'));
+    bar.lastChild.onclick = stop;
+    list.before(bar);
+    document.body.classList.add('sharing');
+    list.addEventListener('click', pick, true); document.addEventListener('click', onFab, true);
+    obs = new MutationObserver(paint); obs.observe(list, { childList: true });
+    paint();
+    if(!chats.length) showToast(tr('Чатов пока нет', 'Hozircha chat yo\u2018q'));
   }, 500);
 })();
 </script>
@@ -7832,5 +7861,21 @@ document.getElementById('messages').addEventListener('click', e => {
   v.removeAttribute('data-yt'); v.replaceChildren(f);
 });
 </script>
+<style id="v24-frames">
+.link-video{ display:block; width:260px; }
+.link-video.tall{ width:200px; }
+.link-video.ig{ width:200px; aspect-ratio:9/16; }
+.link-video.ig.p{ width:240px; aspect-ratio:4/5; }
+.link-video.ig iframe{ inset:auto; top:-54px; left:-42px; width:284px; height:600px; pointer-events:none; }
+.link-video.ig.p iframe{ left:0; width:240px; }
+.bubble:has(.link-video){ box-sizing:border-box; width:210px; max-width:100%; padding:5px 5px 6px !important; }
+.bubble:has(.link-video:not(.tall):not(.ig)){ width:270px; }
+.bubble:has(.link-video.ig.p){ width:250px; }
+.share-bar{ display:flex; align-items:center; justify-content:space-between; margin:4px 10px; padding:10px 14px; border-radius:14px; font-weight:600; background:rgba(22,163,74,.16); border:1px solid rgba(22,163,74,.4); }
+.share-bar button{ border:0; background:none; color:inherit; font-size:18px; cursor:pointer; }
+#chat-list .chat-item{ position:relative; }
+#chat-list .chat-item.picked{ border-color:#22c55e !important; }
+#chat-list .chat-item.picked::after{ content:'\2713'; position:absolute; right:12px; bottom:10px; width:26px; height:26px; border-radius:50%; background:#22c55e; color:#fff; font-weight:700; display:flex; align-items:center; justify-content:center; }
+</style>
 </body>
 </html>
