@@ -1577,7 +1577,7 @@ const LOGO = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/4gHYSUNDX1BST0Z
     if(q.get('src') === 'apk') localStorage.setItem('mchat_apk', '1');
     const f = q.get('fcm');
     if(f && /^[A-Za-z0-9_:\-]{20,500}$/.test(f)) localStorage.setItem('mchat_fcm', f);
-    if(q.get('accept') === '1') sessionStorage.setItem('mchat_auto_accept', String(Date.now() + 60000));
+    if(q.get('accept') === '1') localStorage.setItem('mchat_auto_accept', String(Date.now() + 60000));
     if(q.get('share')) sessionStorage.setItem('mchat_share', q.get('share').slice(0, 2000));
     if(q.has('src') || q.has('fcm') || q.has('accept') || q.has('share')){
       q.delete('src'); q.delete('fcm'); q.delete('accept'); q.delete('share');
@@ -2626,7 +2626,7 @@ async function startOutgoingCall(peer, isVideo){
     const ringPush = setInterval(()=>{
       if(callState === st && !st.connected && !st.answered) notifyPeer(peer.peerUid, 'call', isVideo ? 'video' : 'audio');
       else clearInterval(ringPush);
-    }, 7000);
+    }, 25000);
     callUnsubs.push(()=> clearInterval(ringPush));
     if(callState !== st) return;   // foydalanuvchi bu orada bekor qildi
     stopRing = startRingtone(false);
@@ -2683,10 +2683,9 @@ function onIncomingCall(docSnap){
   ringTimeoutId = setTimeout(()=>{
     if(callState === st && !st.accepted) endCall(false, "Qo'ng'iroqqa javob berilmadi");
   }, 50000);
-  const aa = Number(sessionStorage.getItem('mchat_auto_accept') || 0);
+  const aa = Number(localStorage.getItem('mchat_auto_accept') || 0);
   if(aa > Date.now()){
-    sessionStorage.removeItem('mchat_auto_accept');
-    setTimeout(()=>{ if(callState === st) acceptCall(); }, 0);
+        setTimeout(()=>{ if(callState === st) acceptCall(); }, 0);
   }
 }
 
@@ -2728,7 +2727,9 @@ async function acceptCall(){
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
     await ref.update({ answer: { type: answer.type, sdp: answer.sdp }, status: 'accepted' });
+    localStorage.removeItem('mchat_auto_accept');
   }catch(e){
+    localStorage.removeItem('mchat_auto_accept');
     endCall(true, "Qo'ng'iroqni ulab bo'lmadi", 'ended');
   }
 }
