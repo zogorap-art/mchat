@@ -1850,6 +1850,24 @@ function chatHead(){
   let ru = false; try{ ru = curLang() === 'ru'; }catch(e){}
   return '<div class="day-chip">' + (ru ? 'СЕГОДНЯ' : 'BUGUN') + '</div><div class="sys-note"><svg viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2" stroke-linecap="round" style="width:17px;height:17px;vertical-align:-3px;margin-right:6px"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>' + (ru ? 'Сообщения и голосовые сообщения автоматически удаляются через 24 часа (фото и видео тоже).' : 'Xabarlar va ovozli xabarlar 24 soatdan keyin avtomatik o\u2018chadi (rasm va videolar ham).') + '</div>';
 }
+/* havolalar ko'k va bosiladigan; YouTube/Instagram videosi havola ustida */
+function videoHtml(u){
+  let m = u.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:shorts\/|watch\?(?:[^#]*&)?v=|live\/)|youtu\.be\/)([\w-]{11})/i);
+  if(m) return `<div class="link-video ${/\/shorts\//i.test(u) ? 'tall' : ''}" data-yt="${m[1]}"><img src="https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg" alt="" loading="lazy"><b></b></div>`;
+  m = u.match(/^https?:\/\/(?:www\.)?instagram\.com\/(reels?|p|tv)\/([\w-]+)/i);
+  if(m) return `<div class="link-video tall"><iframe src="https://www.instagram.com/${m[1].toLowerCase() === 'p' ? 'p' : 'reel'}/${m[2]}/embed/" loading="lazy" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe></div>`;
+  return '';
+}
+function linkHtml(text){
+  let video = '';
+  const body = String(text == null ? '' : text).split(/(https?:\/\/[^\s<>"']+)/i).map((part, i) => {
+    if(i % 2 === 0) return escHtml(part);
+    if(!video) video = videoHtml(part);
+    const u = escHtml(part).replace(/"/g, '&quot;');
+    return `<a class="msg-link" href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`;
+  }).join('');
+  return video + body;
+}
 function renderMessages(chat){
   const wrap = document.getElementById('messages');
   wrap.innerHTML = chat.messages.map((m,i) => {
@@ -1881,7 +1899,7 @@ function renderMessages(chat){
     return `
     <div class="bubble-row ${m.from==='out'?'out':''}">
       <div class="bubble ${m.from}">
-        <span class="bubble-text"${m.fkey ? ` data-fkey="${m.fkey}" style="cursor:pointer;text-decoration:underline;"` : ''}>${escHtml(m.text)}</span>
+        <span class="bubble-text"${m.fkey ? ` data-fkey="${m.fkey}" style="cursor:pointer;text-decoration:underline;"` : ''}>${m.fkey ? escHtml(m.text) : linkHtml(m.text)}</span>
         <span class="bubble-meta">${m.time}${msgTick(m)}</span>
       </div>
     </div>
@@ -7752,20 +7770,67 @@ html.dark #chat-list .chat-item{ background:linear-gradient(135deg,rgba(255,255,
     const p = el('p', '', text); p.style.wordBreak = 'break-all'; box.appendChild(p);
     const done = () => { sessionStorage.removeItem('mchat_share'); o.remove(); };
     if(!chats.length) box.appendChild(el('p', '', tr('Чатов пока нет', 'Hozircha chat yo\u2018q')));
+    const MAX = 6, picked = new Map();
     let busy = false;
+    const send = el('button', 'ok'), no = el('button', 'del-yes', tr('Отмена', 'Bekor qilish'));
+    send.style.background = 'rgba(22,163,74,.9)';
+    const paint = () => {
+      send.disabled = busy || !picked.size;
+      send.textContent = busy ? tr('Отправка...', 'Yuborilmoqda...') : tr('Отправить', 'Yuborish') + (picked.size ? ' (' + picked.size + ')' : '');
+    };
     chats.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(c => {
-      const b = el('button', '', c.name);
-      b.onclick = async () => {
-        if(busy) return; busy = true;
-        if(await sendToFirestore(c, { type: 'text', text: text })){ done(); openChat(c.id); }
-        else busy = false;
+      const row = el('button', '');
+      const mark = on => { row.textContent = (on ? '\u2713  ' : '\u25CB  ') + c.name; row.style.background = on ? 'rgba(22,163,74,.45)' : ''; };
+      mark(false);
+      row.style.textAlign = 'left'; row.style.paddingLeft = '18px';
+      row.onclick = () => {
+        if(busy) return;
+        if(picked.has(c.peerUid)){ picked.delete(c.peerUid); mark(false); row._off = null; }
+        else if(picked.size >= MAX){ showToast(tr('Можно выбрать не больше 6 чатов', 'Ko\u2018pi bilan 6 ta chat tanlanadi')); return; }
+        else { picked.set(c.peerUid, { c: c, row: row }); mark(true); }
+        paint();
       };
-      box.appendChild(b);
+      box.appendChild(row);
     });
-    const no = el('button', 'del-yes', tr('Отмена', 'Bekor qilish')); no.onclick = done; box.appendChild(no);
+    send.onclick = async () => {
+      if(busy || !picked.size) return;
+      busy = true; no.disabled = true; paint();
+      const total = picked.size;
+      let last = null;
+      for(const [uid, x] of Array.from(picked)){
+        /* yuborilgani ro'yxatdan chiqadi, qayta bosilsa ikki marta ketmaydi */
+        if(await sendToFirestore(x.c, { type: 'text', text: text })){ picked.delete(uid); x.row.remove(); last = x.c; }
+      }
+      busy = false; no.disabled = false;
+      if(picked.size){ paint(); showToast(tr('Отправлено не во все чаты', 'Ba\u2019zi chatlarga yuborilmadi')); return; }
+      done();
+      if(total === 1 && last) openChat(last.id); else showToast(tr('Отправлено', 'Yuborildi'));
+    };
+    no.onclick = done; paint();
+    if(chats.length) box.appendChild(send);
+    box.appendChild(no);
     o.appendChild(box); document.body.appendChild(o);
   }, 500);
 })();
+</script>
+<style id="v23-links">
+.bubble .msg-link{ color:#0645d6; text-decoration:underline; word-break:break-all; }
+html.dark .bubble .msg-link{ color:#53bdeb; }
+.link-video{ position:relative; width:240px; max-width:100%; aspect-ratio:16/9; margin-bottom:6px; border-radius:14px; overflow:hidden; background:#000; }
+.link-video.tall{ aspect-ratio:9/16; }
+.link-video img, .link-video iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover; }
+.link-video b{ position:absolute; left:50%; top:50%; width:56px; height:56px; margin:-28px 0 0 -28px; border-radius:50%; background:rgba(0,0,0,.6); }
+.link-video b::after{ content:''; position:absolute; left:22px; top:17px; border-style:solid; border-width:11px 0 11px 17px; border-color:transparent transparent transparent #fff; }
+</style>
+<script id="v23-play">
+document.getElementById('messages').addEventListener('click', e => {
+  const v = e.target.closest('.link-video[data-yt]');
+  if(!v) return;
+  const f = document.createElement('iframe');
+  f.src = 'https://www.youtube.com/embed/' + v.dataset.yt + '?autoplay=1&playsinline=1';
+  f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+  v.removeAttribute('data-yt'); v.replaceChildren(f);
+});
 </script>
 </body>
 </html>
